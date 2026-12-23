@@ -1,6 +1,30 @@
+import type { Moment } from 'moment';
+import { moment } from 'obsidian';
 import type { Season } from './season';
 
 const DATE_FORMAT = 'YYYY-MM-DD';
+
+/**
+ * The placeholders Periodic Notes supports, for a monthly note: `{{title}}`,
+ * `{{date}}` and `{{time}}`, with an optional offset and format, such as
+ * `{{date+1M:MMMM}}`. As in Periodic Notes, offsets ignore case, so `m` is months.
+ */
+export function fillDatePlaceholders(template: string, title: string, date: Moment): string {
+	const units = { y: 'years', q: 'quarters', m: 'months', w: 'weeks', d: 'days' } as const;
+	return template.replace(
+		/\{\{\s*(title|date|time)\s*(?:([+-]\d+)([yqmwd]))?\s*(?::([^{}]+))?\}\}/gi,
+		(_match, name: string, offset?: string, unit?: string, format?: string) => {
+			if (name.toLowerCase() === 'title') return title;
+			if (name.toLowerCase() === 'time' && !format) return moment().format('HH:mm');
+			if (!offset && !format) return title;
+			const key = (unit ?? 'd').toLowerCase() as keyof typeof units;
+			return date
+				.clone()
+				.add(Number(offset ?? 0), units[key])
+				.format(format?.trim() ?? DATE_FORMAT);
+		},
+	);
+}
 
 /**
  * Simple template placeholders, used when Templater isn't available. Every date

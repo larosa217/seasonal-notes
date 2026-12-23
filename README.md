@@ -30,7 +30,7 @@ A missing note is created from your template. Existing notes are found by title 
 
 ## Now panel
 
-Run **Open Now panel**, or use the leaf icon in the ribbon. The panel shows today, the current season and how far through it you are, and the seasons before and after it. These always follow today's date, whichever note is open. Click any of them to open its note, or to create it if it doesn't exist yet (marked with a plus, or faded for the previous and next seasons).
+Run **Open Now panel**, or use the leaf icon in the ribbon. The panel shows today, the current season and how far through it you are, and the seasons before and after it. These always follow today's date, whichever note is open. Click any of them, or a month under the progress bar, to open its note, or to create it if it doesn't exist yet (marked with a plus, or faded for months and for the previous and next seasons). New monthly notes use the template set in Periodic Notes.
 
 ## Templates
 

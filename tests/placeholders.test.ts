@@ -1,8 +1,9 @@
+import moment from 'moment';
 import { expect, it } from 'vitest';
 import { createApi } from '../src/api';
 import { NowSections } from '../src/now-sections';
 import { monthlyLink } from '../src/periodic';
-import { fillPlaceholders } from '../src/placeholders';
+import { fillDatePlaceholders, fillPlaceholders } from '../src/placeholders';
 import { DEFAULT_SETTINGS, mergeSettings } from '../src/settings';
 
 const api = createApi(() => DEFAULT_SETTINGS, new NowSections(() => {}));
@@ -30,6 +31,14 @@ it('links monthly notes where they are', () => {
 	expect(linkTo('[Monthly]/YYYY-MM')).toBe('[[2026-09|Sep 26]]');
 	// The name alone would be "09", which is ambiguous.
 	expect(linkTo('YYYY/MM')).toBe('[[Journal/2026/09|Sep 26]]');
+});
+
+it('fills the placeholders Periodic Notes uses, from the month', () => {
+	const fill = (template: string) => fillDatePlaceholders(template, '2027-01', moment([2027, 0, 1]));
+	expect(fill('{{title}} {{date}} {{date:MMMM YYYY}} {{ date-1M : YYYY-MM }} {{date+1d:D}}')).toBe(
+		'2027-01 2027-01 January 2027 2026-12 2',
+	);
+	expect(fill('{{other}} <% tp %>')).toBe('{{other}} <% tp %>');
 });
 
 it('answers API questions', () => {

@@ -10,7 +10,7 @@ import {
 	type WorkspaceLeaf,
 } from 'obsidian';
 import type { Moment } from 'moment';
-import { findToday, openToday } from './daily';
+import { findMonth, findToday, openMonth, openToday } from './periodic-open';
 import type SeasonalNotesPlugin from './main';
 import type { NowSection } from './now-sections';
 import { getSeasonForDate, getSeasonProgress, type Season, type SeasonKey } from './season';
@@ -182,7 +182,7 @@ export function registerBuiltInSections(plugin: SeasonalNotesPlugin): void {
 				cls: 'seasonal-notes-now-muted',
 			});
 			addMissingIcon(current);
-			addProgress(card, season, date);
+			addProgress(plugin, card, season, date);
 
 			const nav = container.createDiv({ cls: 'seasonal-notes-nav' });
 			const previous = addSeasonLink(nav, season.previous, 'seasonal-notes-nav-link', 'Previous season');
@@ -195,17 +195,27 @@ export function registerBuiltInSections(plugin: SeasonalNotesPlugin): void {
 	});
 }
 
-/** A bar with one segment per month, as wide as the month's share of the season. */
-function addProgress(parent: HTMLElement, season: Season, date: Moment): void {
+/** A bar with one segment per month, linked to its monthly note and as wide as the month's share of the season. */
+function addProgress(
+	plugin: SeasonalNotesPlugin,
+	parent: HTMLElement,
+	season: Season,
+	date: Moment,
+): void {
+	const { app } = plugin;
 	const { day, totalDays, months } = getSeasonProgress(season, date);
 	const left = totalDays - day;
 	const remaining = left === 0 ? 'Last day' : `${left} ${left === 1 ? 'day' : 'days'} left`;
 
 	const bar = parent.createDiv({ cls: 'seasonal-notes-progress' });
-	bar.setAttribute('role', 'img');
-	bar.setAttribute('aria-label', `Day ${day} of ${totalDays}`);
 	for (const { month, days, elapsed } of months) {
-		const part = bar.createDiv({ cls: 'seasonal-notes-progress-month' });
+		const { overrides } = plugin.settings;
+		const part = addLink(plugin, bar, {
+			cls: 'seasonal-notes-progress-month',
+			label: month.format('MMMM YYYY'),
+			exists: findMonth(app, overrides, month).file !== null,
+			open: (newLeaf) => openMonth(app, overrides, month, newLeaf),
+		});
 		part.style.flexGrow = String(days);
 		part.toggleClass('is-current', month.isSame(date, 'month'));
 		const fill = part.createDiv({ cls: 'seasonal-notes-progress-track' }).createDiv();

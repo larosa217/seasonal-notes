@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { detectLocation, resolveLocation } from '../src/periodic';
 
 const periodic = {
-	daily: { format: 'YYYY/MM/YYYY-MM-DD', folder: 'Journal/', enabled: true },
+	daily: { format: 'YYYY/MM/YYYY-MM-DD', folder: 'Journal/', template: 'T/Day', enabled: true },
 	monthly: { format: '', folder: '', enabled: true },
 };
 
@@ -11,11 +11,13 @@ describe('detectLocation', () => {
 		expect(detectLocation('daily', periodic, undefined)).toEqual({
 			format: 'YYYY/MM/YYYY-MM-DD',
 			folder: 'Journal',
+			template: 'T/Day',
 			source: 'Periodic Notes',
 		});
 		expect(detectLocation('monthly', periodic, undefined)).toEqual({
 			format: 'YYYY-MM',
 			folder: '',
+			template: '',
 			source: 'Periodic Notes',
 		});
 	});
@@ -25,18 +27,22 @@ describe('detectLocation', () => {
 			activeCalendarSet: 'b',
 			calendarSets: [
 				{ id: 'a', month: { enabled: true, format: 'YYYYMM', folder: 'A' } },
-				{ id: 'b', month: { enabled: true, format: 'YYYY.MM', folder: 'B' } },
+				{ id: 'b', month: { enabled: true, format: 'YYYY.MM', folder: 'B', templatePath: 'T/Month' } },
 			],
 		};
-		expect(detectLocation('monthly', settings, undefined)).toMatchObject({ format: 'YYYY.MM', folder: 'B' });
+		expect(detectLocation('monthly', settings, undefined)).toMatchObject({
+			format: 'YYYY.MM',
+			folder: 'B',
+			template: 'T/Month',
+		});
 	});
 
 	it('uses core Daily notes for daily notes only', () => {
 		const off = { daily: { ...periodic.daily, enabled: false } };
 		const core = { folder: 'Days', format: 'DD-MM-YYYY' };
-		expect(detectLocation('daily', off, core)).toEqual({ ...core, source: 'Daily notes' });
+		expect(detectLocation('daily', off, core)).toEqual({ ...core, template: '', source: 'Daily notes' });
 		expect(detectLocation('daily', undefined, {})).toMatchObject({ format: 'YYYY-MM-DD', source: 'Daily notes' });
-		expect(detectLocation('monthly', off, core)).toEqual({ format: 'YYYY-MM', folder: '', source: null });
+		expect(detectLocation('monthly', off, core)).toEqual({ format: 'YYYY-MM', folder: '', template: '', source: null });
 	});
 
 	it.each([undefined, null, 'text', { daily: null }, { daily: { enabled: true, format: 5 } }, { calendarSets: [] }])(

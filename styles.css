@@ -13,21 +13,25 @@
 	--seasonal-notes-lead: 40px;
 	--seasonal-notes-color: var(--color-cyan);
 	--seasonal-notes-tint: rgba(var(--color-cyan-rgb), 0.12);
+	--seasonal-notes-track: rgba(var(--color-cyan-rgb), 0.25);
 }
 
 .seasonal-notes-now[data-season='spring'] {
 	--seasonal-notes-color: var(--color-green);
 	--seasonal-notes-tint: rgba(var(--color-green-rgb), 0.12);
+	--seasonal-notes-track: rgba(var(--color-green-rgb), 0.25);
 }
 
 .seasonal-notes-now[data-season='summer'] {
 	--seasonal-notes-color: var(--color-yellow);
 	--seasonal-notes-tint: rgba(var(--color-yellow-rgb), 0.12);
+	--seasonal-notes-track: rgba(var(--color-yellow-rgb), 0.25);
 }
 
 .seasonal-notes-now[data-season='fall'] {
 	--seasonal-notes-color: var(--color-orange);
 	--seasonal-notes-tint: rgba(var(--color-orange-rgb), 0.12);
+	--seasonal-notes-track: rgba(var(--color-orange-rgb), 0.25);
 }
 
 .seasonal-notes-now-section + .seasonal-notes-now-section {
@@ -133,19 +137,24 @@
 
 .seasonal-notes-progress {
 	display: flex;
-	gap: var(--size-2-1);
-	padding: var(--size-4-2) var(--size-4-2) 0;
+	padding-inline: 7px;
 }
 
-.seasonal-notes-progress-month {
+.seasonal-notes-now a.seasonal-notes-progress-month {
+	display: block;
 	flex-basis: 0;
 	min-width: 0;
-	color: var(--text-muted);
+	/* The gap between months is part of the links, so there are no dead spots. */
+	padding: var(--size-4-2) 1px var(--size-4-1);
 	font-size: var(--font-ui-smaller);
 	text-align: center;
 }
 
-.seasonal-notes-progress-month.is-current {
+.seasonal-notes-now a.seasonal-notes-progress-month.is-missing {
+	color: var(--text-muted);
+}
+
+.seasonal-notes-now a.seasonal-notes-progress-month.is-current {
 	color: var(--text-normal);
 	font-weight: var(--font-semibold);
 }
@@ -155,7 +164,7 @@
 	margin-bottom: var(--size-2-2);
 	overflow: hidden;
 	border-radius: 3px;
-	background-color: var(--background-modifier-border);
+	background-color: var(--seasonal-notes-track);
 }
 
 .seasonal-notes-progress-track > div {
@@ -195,6 +204,7 @@
 }
 
 /* Room for fingers. */
-.is-mobile .seasonal-notes-nav-link {
+.is-mobile .seasonal-notes-nav-link,
+.is-mobile .seasonal-notes-progress-month {
 	min-height: 44px;
 }

@@ -16,6 +16,8 @@ export interface NoteLocation {
 }
 
 export interface DetectedLocation extends NoteLocation {
+	/** The template that plugin uses for these notes. Empty means none. */
+	template: string;
 	/** The plugin the settings came from, or null for the built-in defaults. */
 	source: string | null;
 }
@@ -64,6 +66,8 @@ export function detectLocation(
 	const toLocation = (entry: Record<string, unknown>, source: string | null) => ({
 		format: asText(entry.format) || DEFAULT_FORMATS[kind],
 		folder: cleanFolder(asText(entry.folder)),
+		// The 1.0 betas call it templatePath.
+		template: asText(entry.template) || asText(entry.templatePath),
 		source,
 	});
 	const entry = periodicNotesEntry(periodicNotes, kind);

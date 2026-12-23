@@ -20,7 +20,7 @@ import {
 	SEASON_KEYS,
 	type SeasonStyle,
 } from './season';
-import type { SeasonalNotesSettings } from './settings';
+import { PANEL_STYLES, type PanelStyle, type SeasonalNotesSettings } from './settings';
 
 /** Suggests vault paths while typing in a text field. */
 class PathSuggest extends AbstractInputSuggest<string> {
@@ -71,6 +71,7 @@ export class SeasonalNotesSettingTab extends PluginSettingTab {
 		this.displayFiles();
 		this.displaySeasons();
 		this.displayNames();
+		this.displayPanel();
 		new Setting(this.containerEl)
 			.setName('Daily and monthly notes')
 			.setDesc(this.describeDetection())
@@ -205,6 +206,21 @@ export class SeasonalNotesSettingTab extends PluginSettingTab {
 					}),
 			);
 		}
+	}
+
+	private displayPanel(): void {
+		new Setting(this.containerEl).setName('Now panel').setHeading();
+		new Setting(this.containerEl)
+			.setName('Panel style')
+			.setDesc(
+				'Colorful gives each season its own color and a tinted card. Calm keeps the color but not the card. Match theme uses your accent color all year.',
+			)
+			.addDropdown((dropdown) =>
+				dropdown
+					.addOptions(PANEL_STYLES)
+					.setValue(this.plugin.settings.panelStyle)
+					.onChange((value) => this.save({ panelStyle: value as PanelStyle })),
+			);
 	}
 
 	/** Says whether the daily and monthly settings need any attention. */

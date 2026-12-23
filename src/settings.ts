@@ -6,11 +6,21 @@ import {
 	type SeasonConfig,
 } from './season';
 
+/** Looks for the Now panel, with their names in the settings. */
+export const PANEL_STYLES = {
+	colorful: 'Colorful',
+	calm: 'Calm',
+	theme: 'Match theme',
+} as const;
+
+export type PanelStyle = keyof typeof PANEL_STYLES;
+
 export interface SeasonalNotesSettings extends SeasonConfig {
 	/** Folder for new season notes. Empty means the vault's root. */
 	folder: string;
 	/** Path of the template file. Empty means no template. */
 	templatePath: string;
+	panelStyle: PanelStyle;
 	/** Manual daily and monthly note settings. Empty values are detected. */
 	overrides: LocationOverrides;
 }
@@ -19,6 +29,7 @@ export const DEFAULT_SETTINGS: SeasonalNotesSettings = {
 	...DEFAULT_SEASON_CONFIG,
 	folder: '',
 	templatePath: '',
+	panelStyle: 'colorful',
 	overrides: {
 		daily: { format: '', folder: '' },
 		monthly: { format: '', folder: '' },
@@ -40,6 +51,9 @@ export function mergeSettings(
 			monthly: { ...overrides.monthly, ...saved?.overrides?.monthly },
 		},
 	};
+	if (!Object.keys(PANEL_STYLES).includes(settings.panelStyle)) {
+		settings.panelStyle = DEFAULT_SETTINGS.panelStyle;
+	}
 	if (getNameFormatError(settings.nameFormat)) {
 		settings.nameFormat = DEFAULT_SETTINGS.nameFormat;
 	}

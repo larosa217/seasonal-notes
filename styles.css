@@ -34,6 +34,12 @@
 	--seasonal-notes-track: rgba(var(--color-orange-rgb), 0.25);
 }
 
+/* Comes after the season colors, to replace them. */
+.seasonal-notes-now[data-panel-style='theme'] {
+	--seasonal-notes-color: var(--text-accent);
+	--seasonal-notes-track: var(--background-modifier-border);
+}
+
 .seasonal-notes-now-section + .seasonal-notes-now-section {
 	margin-top: var(--size-4-4);
 }
@@ -177,6 +183,13 @@
 	flex-wrap: wrap;
 	justify-content: space-between;
 	padding: var(--size-4-2);
+}
+
+/* Only the colorful style has a card. */
+
+.seasonal-notes-now:not([data-panel-style='colorful']) .seasonal-notes-card {
+	padding-block: 0;
+	background: none;
 }
 
 /* Previous and next seasons */

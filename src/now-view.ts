@@ -110,6 +110,7 @@ export class NowView extends ItemView {
 		const season = getSeasonForDate(moment(), this.plugin.seasonConfig());
 		if (!season) return;
 		this.contentEl.dataset.season = season.key;
+		this.contentEl.dataset.panelStyle = this.plugin.settings.panelStyle;
 
 		// One broken section must not take down the others.
 		const showError = (error: unknown) => {

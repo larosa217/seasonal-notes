@@ -18,6 +18,7 @@ The default is `{year} {season}`. For season-first names, use `{season} {years}`
 - **Season dates**: meteorological (whole months) or astronomical (from the equinoxes and solstices)
 - **Hemisphere**: a change can start from a chosen year, so earlier notes keep their names and dates
 - **Name format** and season names
+- **Panel style**: Colorful, Calm (no tinted card) or Match theme (your accent color all year)
 - **Daily and monthly notes**: formats and folders are detected from Periodic Notes, or from the core Daily notes plugin for daily notes. You can override each one. Those plugins' settings are only read, never changed.
 
 ## Commands
@@ -79,7 +80,7 @@ this.registerEvent(this.app.workspace.on('seasonal-notes:ready', add));
 this.register(() => remove());
 ```
 
-`render` runs when the panel opens, the day or the settings change, or a refresh is requested. Use `component` to register events or intervals; they are cleaned up before the next render. The CSS variable `--seasonal-notes-color` holds the current season's color, if you want to match it.
+`render` runs when the panel opens, the day or the settings change, or a refresh is requested. Use `component` to register events or intervals; they are cleaned up before the next render. The CSS variable `--seasonal-notes-color` holds the panel's color, which follows the season and the panel style, if you want to match it.
 
 ## Development
 

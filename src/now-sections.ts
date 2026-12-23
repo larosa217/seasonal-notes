@@ -27,7 +27,7 @@ export interface NowSection {
 	/**
 	 * Fills an empty element. Called when the panel opens, the day or the settings
 	 * change, or a refresh is requested. The CSS variable `--seasonal-notes-color`
-	 * holds the current season's color.
+	 * holds the panel's color, which depends on the season and the panel style.
 	 */
 	render(container: HTMLElement, context: NowContext): void | Promise<void>;
 }

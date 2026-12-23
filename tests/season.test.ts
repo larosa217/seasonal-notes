@@ -6,6 +6,7 @@ import {
 	getNameFormatError,
 	getSeasonForDate,
 	parseSeason,
+	parseTypedSeason,
 	type Season,
 	type SeasonConfig,
 } from '../src/season';
@@ -216,6 +217,60 @@ describe('parseSeason', () => {
 
 	it('returns null instead of throwing on a broken format', () => {
 		expect(parseSeason('2026', withFormat('{year}'))).toBeNull();
+	});
+});
+
+describe('moving hemisphere', () => {
+	const moved: SeasonConfig = {
+		...north,
+		hemisphereChanges: [{ fromYear: 2028, hemisphere: 'southern' }],
+	};
+
+	it('keeps earlier titles on their original dates', () => {
+		expect(day(parse('2026 Winter', moved).start)).toBe('2026-12-01');
+		expect(day(parse('2028 Winter', moved).start)).toBe('2028-06-01');
+	});
+
+	it('changes names with the first season starting in the new year', () => {
+		expect(nameOn('2028-02-29', moved)).toBe('2027 Winter');
+		expect(nameOn('2028-03-01', moved)).toBe('2028 Fall');
+		expect(parse('2027 Winter', moved).next.name).toBe('2028 Fall');
+		expect(parse('2028 Fall', moved).previous.name).toBe('2027 Winter');
+	});
+
+	it('supports moving back, in any order, without reusing a name', () => {
+		const back: SeasonConfig = {
+			...north,
+			hemisphereChanges: [
+				{ fromYear: 2030, hemisphere: 'northern' },
+				{ fromYear: 2028, hemisphere: 'southern' },
+			],
+		};
+		const seen = new Set<string>();
+		let season = parse('2025 Spring', back);
+		for (let i = 0; i < 32; i++) {
+			expect(seen.has(season.name)).toBe(false);
+			seen.add(season.name);
+			expect(day(parse(season.name, back).start)).toBe(day(season.start));
+			season = season.next;
+		}
+		expect(day(parse('2031 Winter', back).start)).toBe('2031-12-01');
+	});
+});
+
+describe('parseTypedSeason', () => {
+	it.each(['2027 Spring', 'spring 2027', ' Spring   2027 '])('understands %j', (text) => {
+		expect(parseTypedSeason(text, north)?.name).toBe('2027 Spring');
+	});
+
+	it('answers in the configured format', () => {
+		const config = withFormat('{season} {years}');
+		expect(parseTypedSeason('2026 winter', config)?.name).toBe('Winter 2026-27');
+		expect(parseTypedSeason('Winter 2026-27', north)?.name).toBe('2026 Winter');
+	});
+
+	it('ignores unfinished text', () => {
+		expect(parseTypedSeason('2027 Spr', north)).toBeNull();
 	});
 });
 

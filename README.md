@@ -12,6 +12,36 @@ A season belongs to the year it starts in, so Dec 2026 to Feb 2027 is `2026 Wint
 
 The default is `{year} {season}`. For season-first names, use `{season} {years}`.
 
+## Commands
+
+- **Open current season**
+- **Open previous season** and **Open next season**: relative to the open season note, or to today if none is open
+- **Open season by name**: pick a season, or type one like `2027 Spring`
+
+A missing note is created from your template. Existing notes are found by title anywhere in the vault and are never overwritten.
+
+## Templates
+
+If Templater is enabled, it processes the template. Get the note's season from its title:
+
+```
+<%*
+const season = app.plugins.plugins["seasonal-notes"].api.getSeason(tp.file.title);
+-%>
+<% season.months.map((m) => `[[${m.format("YYYY-MM")}|${m.format("MMM YY")}]]`).join(" - ") %>
+```
+
+Without Templater, these placeholders work: `{{title}}`, `{{season}}`, `{{year}}`, `{{previous}}`, `{{next}}`, `{{months}}`, `{{start}}`, `{{end}}` and `{{date}}` (same as start). Dates take a format, such as `{{start:MMMM D}}`.
+
+## API
+
+`app.plugins.plugins["seasonal-notes"].api` has:
+
+- `getSeason(title)`: the season for a note title, or `null`
+- `getSeasonForDate(date)`: the season a date falls in, or `null` if the date is invalid
+
+A season has `name`, `label`, `key`, `year`, `start`, `end`, `previous`, `next` and `months`. Dates are moment objects; `end` is the end of the season's last day.
+
 ## Development
 
 1. Run `npm install`.

@@ -10,9 +10,21 @@ export type SeasonStyle = 'meteorological' | 'astronomical';
 export type Hemisphere = 'northern' | 'southern';
 export type SeasonKey = 'spring' | 'summer' | 'fall' | 'winter';
 
+/** A move to the other hemisphere, for seasons starting in `fromYear` or later. */
+export interface HemisphereChange {
+	fromYear: number;
+	hemisphere: Hemisphere;
+}
+
 export interface SeasonConfig {
 	style: SeasonStyle;
+	/** The hemisphere used for all years before the first change. */
 	hemisphere: Hemisphere;
+	/**
+	 * Applying a move to whole years keeps older titles pointing at the same
+	 * dates, and gives every year four different season names.
+	 */
+	hemisphereChanges: HemisphereChange[];
 	/**
 	 * Tokens: `{season}` (label), `{year}` (the year the season starts in) and
 	 * `{years}` (`2026-27` if the season crosses into a new year, else `2026`).
@@ -24,6 +36,7 @@ export interface SeasonConfig {
 export const DEFAULT_SEASON_CONFIG: SeasonConfig = {
 	style: 'meteorological',
 	hemisphere: 'northern',
+	hemisphereChanges: [],
 	nameFormat: '{year} {season}',
 	labels: { spring: 'Spring', summer: 'Summer', fall: 'Fall', winter: 'Winter' },
 };
@@ -63,6 +76,16 @@ const ALIASES: Record<string, SeasonKey> = {
 	winter: 'winter',
 };
 
+function hemisphereIn(year: number, config: SeasonConfig): Hemisphere {
+	let latest: HemisphereChange | undefined;
+	for (const change of config.hemisphereChanges) {
+		if (change.fromYear <= year && (!latest || change.fromYear >= latest.fromYear)) {
+			latest = change;
+		}
+	}
+	return latest?.hemisphere ?? config.hemisphere;
+}
+
 function seasonStart(year: number, index: SeasonIndex, style: SeasonStyle): Moment {
 	if (style === 'meteorological') {
 		return moment({ year, month: 2 + index * 3, date: 1 });
@@ -87,7 +110,7 @@ class CalendarSeason implements Season {
 	) {}
 
 	get key(): SeasonKey {
-		return KEYS[this.config.hemisphere][this.index];
+		return KEYS[hemisphereIn(this.year, this.config)][this.index];
 	}
 
 	get label(): string {
@@ -124,8 +147,8 @@ class CalendarSeason implements Season {
 			: new CalendarSeason(this.year, (this.index + 1) as SeasonIndex, this.config);
 	}
 
-	// DECISION PENDING: an astronomical season includes every month it touches,
-	// so winter is Dec, Jan, Feb and Mar, and March is also in spring.
+	// An astronomical season includes every month it touches, so winter is Dec,
+	// Jan, Feb and Mar, and March is also in spring. This overlap is intended.
 	// Meteorological seasons always have exactly three months.
 	get months(): Moment[] {
 		const months: Moment[] = [];
@@ -175,14 +198,16 @@ function seasonSpellings(labels: SeasonConfig['labels']): Map<string, SeasonKey>
 	return spellings;
 }
 
+export type SeasonParser = (title: string) => Season | null;
+
 /**
- * Reads a note title back into its season, using the configured name format.
- * Ignores case and accepts both "Fall" and "Autumn". Returns null if the title
- * is not a season name.
+ * Makes a function that reads a note title back into its season, using the
+ * configured name format. It ignores case, accepts both "Fall" and "Autumn",
+ * and returns null for titles that are not season names.
  */
-export function parseSeason(title: string, config: SeasonConfig): Season | null {
+export function createSeasonParser(config: SeasonConfig): SeasonParser {
 	if (getNameFormatError(config.nameFormat) || getLabelsError(config.labels)) {
-		return null;
+		return () => null;
 	}
 	const spellings = seasonSpellings(config.labels);
 	const labelPattern = [...spellings.keys()]
@@ -191,7 +216,7 @@ export function parseSeason(title: string, config: SeasonConfig): Season | null 
 		.join('|');
 
 	const tokens: string[] = [];
-	const pattern = normalize(config.nameFormat)
+	const source = normalize(config.nameFormat)
 		.split(/(\{(?:year|years|season)\})/)
 		.map((part) => {
 			if (part === '{season}') {
@@ -205,22 +230,47 @@ export function parseSeason(title: string, config: SeasonConfig): Season | null 
 			return escapeRegExp(part);
 		})
 		.join('');
+	const pattern = new RegExp(`^${source}$`, 'u');
 
-	const match = new RegExp(`^${pattern}$`, 'u').exec(normalize(title));
-	if (!match) return null;
-	const valueOf = (token: string) => match[tokens.indexOf(token) + 1] ?? '';
+	return (title) => {
+		const match = pattern.exec(normalize(title));
+		if (!match) return null;
+		const valueOf = (token: string) => match[tokens.indexOf(token) + 1] ?? '';
 
-	const key = spellings.get(valueOf('season'));
-	const yearText = tokens.includes('year') ? valueOf('year') : valueOf('years');
-	const index = INDEXES.find((i) => KEYS[config.hemisphere][i] === key);
-	if (index === undefined) return null;
-	const season = new CalendarSeason(Number(yearText.slice(0, 4)), index, config);
+		const key = spellings.get(valueOf('season'));
+		const yearText = tokens.includes('year') ? valueOf('year') : valueOf('years');
+		const year = Number(yearText.slice(0, 4));
+		const names = KEYS[hemisphereIn(year, config)];
+		const index = INDEXES.find((i) => names[i] === key);
+		if (index === undefined) return null;
+		const season = new CalendarSeason(year, index, config);
 
-	// A two-year title has to match the season exactly: not "Winter 2026-29".
-	if (tokens.includes('years')) {
-		if (valueOf('years') !== formatYears(season)) return null;
+		// A two-year title has to match the season exactly: not "Winter 2026-29".
+		if (tokens.includes('years') && valueOf('years') !== formatYears(season)) {
+			return null;
+		}
+		return season;
+	};
+}
+
+/** Reads one title. To read many, make a parser once with {@link createSeasonParser}. */
+export function parseSeason(title: string, config: SeasonConfig): Season | null {
+	return createSeasonParser(config)(title);
+}
+
+/**
+ * Reads what someone types in the picker: the configured format, or a year and
+ * season in either order.
+ */
+export function parseTypedSeason(text: string, config: SeasonConfig): Season | null {
+	const exact = parseSeason(text, config);
+	if (exact) return exact;
+	const squeezed = text.trim().replace(/\s+/g, ' ');
+	for (const nameFormat of ['{year} {season}', '{season} {year}', '{season} {years}']) {
+		const typed = parseSeason(squeezed, { ...config, nameFormat });
+		if (typed) return getSeasonForDate(typed.start, config);
 	}
-	return season;
+	return null;
 }
 
 /** Why a name format can't be used, or null if it is fine. */

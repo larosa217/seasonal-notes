@@ -30,7 +30,7 @@ A missing note is created from your template. Existing notes are found by title 
 
 ## Now panel
 
-Run **Open Now panel**, or use the leaf icon in the ribbon. The panel links to today's daily note, the current season, and the seasons before and after it. These always follow today's date, whichever note is open. A faded link means the note doesn't exist yet, and clicking it creates the note.
+Run **Open Now panel**, or use the leaf icon in the ribbon. The panel shows today, the current season and how far through it you are, and the seasons before and after it. These always follow today's date, whichever note is open. Click any of them to open its note, or to create it if it doesn't exist yet (marked with a plus, or faded for the previous and next seasons).
 
 ## Templates
 
@@ -66,6 +66,7 @@ const add = (api) => {
 	remove = api.registerNowSection({
 		id: 'my-moon-plugin:phase',
 		title: 'Moon',
+		icon: 'moon', // optional
 		order: 100, // optional: the built-in sections are 10 and 20
 		render: (container, { date, season, component }) => {
 			container.setText(`Moon phase for ${date.format('MMM D')}`);
@@ -78,7 +79,7 @@ this.registerEvent(this.app.workspace.on('seasonal-notes:ready', add));
 this.register(() => remove());
 ```
 
-`render` runs when the panel opens, the day or the settings change, or a refresh is requested. Use `component` to register events or intervals; they are cleaned up before the next render.
+`render` runs when the panel opens, the day or the settings change, or a refresh is requested. Use `component` to register events or intervals; they are cleaned up before the next render. The CSS variable `--seasonal-notes-color` holds the current season's color, if you want to match it.
 
 ## Development
 

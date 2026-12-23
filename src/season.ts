@@ -224,6 +224,34 @@ export function getSeasonForDate(date: MomentInput, config: SeasonConfig): Seaso
 	return new CalendarSeason(year - 1, 3, config);
 }
 
+export interface SeasonProgress {
+	/** 1 on the season's first day. */
+	day: number;
+	totalDays: number;
+	/** The season's part of each month, and how many of those days have come. */
+	months: { month: Moment; days: number; elapsed: number }[];
+}
+
+/** How far a season has come on a date. Today counts as elapsed. */
+export function getSeasonProgress(season: Season, date: Moment): SeasonProgress {
+	const { start, end } = season;
+	const countDays = (from: Moment, to: Moment) =>
+		Math.max(0, to.clone().startOf('day').diff(from.clone().startOf('day'), 'days') + 1);
+	return {
+		day: countDays(start, date),
+		totalDays: countDays(start, end),
+		months: season.months.map((month) => {
+			const first = moment.max(month, start);
+			const last = moment.min(month.clone().endOf('month'), end);
+			return {
+				month,
+				days: countDays(first, last),
+				elapsed: countDays(first, moment.min(date, last)),
+			};
+		}),
+	};
+}
+
 function normalize(text: string): string {
 	return text.normalize('NFC').trim().toLowerCase();
 }

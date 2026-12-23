@@ -20,11 +20,14 @@ export interface NowSection {
 	id: string;
 	/** Shown above the section. */
 	title?: string;
+	/** An icon to show beside the title: any icon name Obsidian knows. */
+	icon?: string;
 	/** Lower comes first. The built-in sections are 10 and 20; the default is 100. */
 	order?: number;
 	/**
 	 * Fills an empty element. Called when the panel opens, the day or the settings
-	 * change, or a refresh is requested.
+	 * change, or a refresh is requested. The CSS variable `--seasonal-notes-color`
+	 * holds the current season's color.
 	 */
 	render(container: HTMLElement, context: NowContext): void | Promise<void>;
 }

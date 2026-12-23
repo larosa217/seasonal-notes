@@ -7,6 +7,7 @@ import {
 	getLabelsError,
 	getNameFormatError,
 	getSeasonForDate,
+	getSeasonProgress,
 	parseSeason,
 	parseTypedSeason,
 	type Season,
@@ -146,6 +147,27 @@ describe.each([
 			for (let year = 2015; year < 2032; year++) expect(starts[year]).toBe(4);
 		},
 	);
+});
+
+describe('getSeasonProgress', () => {
+	const progress = (date: string, config: SeasonConfig = north) => {
+		const season = getSeasonForDate(date, config);
+		if (!season) throw new Error('No season');
+		const { day: number, totalDays, months: parts } = getSeasonProgress(season, moment(date));
+		return [number, totalDays, parts.map((p) => `${p.elapsed}/${p.days}`).join(' ')];
+	};
+
+	it('counts days, including today', () => {
+		expect(progress('2026-12-01')).toEqual([1, 90, '1/31 0/31 0/28']);
+		expect(progress('2026-12-23')).toEqual([23, 90, '23/31 0/31 0/28']);
+		expect(progress('2027-02-28')).toEqual([90, 90, '31/31 31/31 28/28']);
+	});
+
+	it('counts only the season’s part of each month, across clock changes', () => {
+		process.env.TZ = 'America/New_York';
+		expect(progress('2027-03-19', astro)).toEqual([89, 89, '11/11 31/31 28/28 19/19']);
+		expect(progress('2026-05-31')).toEqual([92, 92, '31/31 30/30 31/31']);
+	});
 });
 
 describe('getSeasonForDate input', () => {

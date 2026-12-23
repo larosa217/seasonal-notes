@@ -6,30 +6,195 @@
 	margin-block: var(--size-4-4);
 }
 
+/* Now panel. The season sets one color, taken from the theme. */
+
+.seasonal-notes-now {
+	/* Width of the column that holds the day number and the season icon. */
+	--seasonal-notes-lead: 40px;
+	--seasonal-notes-color: var(--color-cyan);
+	--seasonal-notes-tint: rgba(var(--color-cyan-rgb), 0.12);
+}
+
+.seasonal-notes-now[data-season='spring'] {
+	--seasonal-notes-color: var(--color-green);
+	--seasonal-notes-tint: rgba(var(--color-green-rgb), 0.12);
+}
+
+.seasonal-notes-now[data-season='summer'] {
+	--seasonal-notes-color: var(--color-yellow);
+	--seasonal-notes-tint: rgba(var(--color-yellow-rgb), 0.12);
+}
+
+.seasonal-notes-now[data-season='fall'] {
+	--seasonal-notes-color: var(--color-orange);
+	--seasonal-notes-tint: rgba(var(--color-orange-rgb), 0.12);
+}
+
 .seasonal-notes-now-section + .seasonal-notes-now-section {
-	margin-top: var(--size-4-6);
+	margin-top: var(--size-4-4);
 }
 
 .seasonal-notes-now-title {
-	margin-bottom: var(--size-4-1);
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+	margin-bottom: var(--size-4-2);
 	color: var(--text-muted);
 	font-size: var(--font-ui-small);
 	font-weight: var(--font-semibold);
 }
 
-.seasonal-notes-now-dates {
-	margin-bottom: var(--size-4-3);
+.seasonal-notes-now-muted {
 	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
+
+.seasonal-notes-icon {
+	display: inline-flex;
+	flex: none;
+}
+
+/* Links look like rows and buttons, not like text links. */
+
+.seasonal-notes-now a.seasonal-notes-link {
+	display: flex;
+	align-items: center;
+	border-radius: var(--radius-m);
+	color: var(--text-normal);
+	text-decoration: none;
+	cursor: var(--cursor-link);
+}
+
+.seasonal-notes-now a.seasonal-notes-link:hover {
+	background-color: var(--background-modifier-hover);
+}
+
+.seasonal-notes-now a.seasonal-notes-link:focus-visible {
+	outline: 2px solid var(--background-modifier-border-focus);
+}
+
+.seasonal-notes-missing-icon {
+	margin-inline-start: auto;
+	color: var(--text-faint);
+}
+
+/* Today */
+
+.seasonal-notes-today {
+	gap: var(--size-4-2);
+	/* Lines up with the text inside the season card. */
+	padding: var(--size-4-2) var(--size-4-4);
+}
+
+.seasonal-notes-today-number {
+	min-width: var(--seasonal-notes-lead);
+	color: var(--seasonal-notes-color);
+	font-size: 2em;
+	font-weight: var(--font-semibold);
+	font-variant-numeric: tabular-nums;
+	line-height: 1;
+}
+
+.seasonal-notes-today-weekday {
+	font-size: var(--font-ui-medium);
+	font-weight: var(--font-semibold);
+}
+
+/* Current season */
+
+.seasonal-notes-card {
+	padding: var(--size-4-2);
+	border-radius: var(--radius-l);
+	/* Solid under the tint, so text stays readable in translucent sidebars. */
+	background: linear-gradient(var(--seasonal-notes-tint), var(--seasonal-notes-tint)), var(--background-primary);
+}
+
+.seasonal-notes-current {
+	gap: var(--size-4-2);
+	padding: var(--size-4-2);
+}
+
+.seasonal-notes-current-icon {
+	min-width: var(--seasonal-notes-lead);
+	--icon-size: 28px;
+	--icon-stroke: 1.5px;
+	color: var(--seasonal-notes-color);
+}
+
+.seasonal-notes-current-text {
+	min-width: 0;
+}
+
+.seasonal-notes-current-name {
+	font-size: 1.25em;
+	font-weight: var(--font-semibold);
+	line-height: var(--line-height-tight);
+}
+
+.seasonal-notes-progress {
+	display: flex;
+	gap: var(--size-2-1);
+	padding: var(--size-4-2) var(--size-4-2) 0;
+}
+
+.seasonal-notes-progress-month {
+	flex-basis: 0;
+	min-width: 0;
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	text-align: center;
+}
+
+.seasonal-notes-progress-month.is-current {
+	color: var(--text-normal);
+	font-weight: var(--font-semibold);
+}
+
+.seasonal-notes-progress-track {
+	height: 6px;
+	margin-bottom: var(--size-2-2);
+	overflow: hidden;
+	border-radius: 3px;
+	background-color: var(--background-modifier-border);
+}
+
+.seasonal-notes-progress-track > div {
+	height: 100%;
+	background-color: var(--seasonal-notes-color);
+}
+
+.seasonal-notes-caption {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	padding: var(--size-4-2);
+}
+
+/* Previous and next seasons */
+
+.seasonal-notes-nav {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	margin-top: var(--size-4-1);
+}
+
+.seasonal-notes-nav-link {
+	--icon-size: var(--icon-s);
+	gap: var(--size-4-1);
+	padding: var(--size-4-2);
 	font-size: var(--font-ui-small);
 }
 
-.seasonal-notes-now-row {
-	display: flex;
-	gap: var(--size-4-2);
-	padding-block: var(--size-2-1);
+.seasonal-notes-now a.seasonal-notes-nav-link.is-missing {
+	color: var(--text-muted);
 }
 
-.seasonal-notes-now-label {
-	min-width: 5em;
-	color: var(--text-muted);
+.seasonal-notes-nav-link.mod-next {
+	margin-inline-start: auto;
+}
+
+/* Room for fingers. */
+.is-mobile .seasonal-notes-nav-link {
+	min-height: 44px;
 }

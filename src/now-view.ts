@@ -5,13 +5,15 @@ import {
 	Keymap,
 	moment,
 	Platform,
+	setIcon,
 	type PaneType,
 	type WorkspaceLeaf,
 } from 'obsidian';
+import type { Moment } from 'moment';
 import { findToday, openToday } from './daily';
 import type SeasonalNotesPlugin from './main';
 import type { NowSection } from './now-sections';
-import { getSeasonForDate, type Season } from './season';
+import { getSeasonForDate, getSeasonProgress, type Season, type SeasonKey } from './season';
 
 export const NOW_VIEW_TYPE = 'seasonal-notes-now';
 
@@ -99,10 +101,15 @@ export class NowView extends ItemView {
 		this.drawn.set(section.id, { el, component });
 
 		el.empty();
-		if (section.title) el.createDiv({ text: section.title, cls: 'seasonal-notes-now-title' });
+		if (section.title) {
+			const title = el.createDiv({ cls: 'seasonal-notes-now-title' });
+			if (section.icon) addIcon(title, section.icon);
+			title.createSpan({ text: section.title });
+		}
 		const container = el.createDiv();
 		const season = getSeasonForDate(moment(), this.plugin.seasonConfig());
 		if (!season) return;
+		this.contentEl.dataset.season = season.key;
 
 		// One broken section must not take down the others.
 		const showError = (error: unknown) => {
@@ -123,62 +130,115 @@ export class NowView extends ItemView {
 	}
 }
 
+const SEASON_ICONS: Record<SeasonKey, string> = {
+	spring: 'sprout',
+	summer: 'sun',
+	fall: 'leaf',
+	winter: 'snowflake',
+};
+
 /** Adds the sections that belong to this plugin. */
 export function registerBuiltInSections(plugin: SeasonalNotesPlugin): void {
 	const { app, nowSections, notes } = plugin;
 
 	nowSections.register({
 		id: TODAY_ID,
-		title: 'Today',
 		order: 10,
 		render: (container, { date }) => {
-			addLink(plugin, container, {
-				text: date.format('dddd, MMMM D'),
+			const link = addLink(plugin, container, {
+				cls: 'seasonal-notes-today',
+				label: `Today’s note, ${date.format('dddd, MMMM D')}`,
 				exists: findToday(app, plugin.settings.overrides).file !== null,
 				open: (newLeaf) => openToday(app, plugin.settings.overrides, newLeaf),
 			});
+			link.createSpan({ text: date.format('D'), cls: 'seasonal-notes-today-number' });
+			const text = link.createDiv({ cls: 'seasonal-notes-today-text' });
+			text.createDiv({ text: date.format('dddd'), cls: 'seasonal-notes-today-weekday' });
+			text.createDiv({ text: date.format('MMMM YYYY'), cls: 'seasonal-notes-now-muted' });
+			addMissingIcon(link);
 		},
 	});
 
 	nowSections.register({
 		id: SEASON_ID,
-		title: 'Season',
 		order: 20,
-		render: (container, { season }) => {
+		render: (container, { season, date }) => {
 			const existing = notes.findAll();
-			const addSeason = (parent: HTMLElement, target: Season, label?: string) => {
-				const row = parent.createDiv({ cls: 'seasonal-notes-now-row' });
-				if (label) row.createSpan({ text: label, cls: 'seasonal-notes-now-label' });
-				addLink(plugin, row, {
-					text: target.name,
+			const addSeasonLink = (parent: HTMLElement, target: Season, cls: string, label: string) =>
+				addLink(plugin, parent, {
+					cls,
+					label: `${label}, ${target.name}`,
 					exists: existing.has(target.name),
 					open: (newLeaf) => notes.open(target, newLeaf),
 				});
-			};
-			addSeason(container, season);
-			container.createDiv({
+
+			const card = container.createDiv({ cls: 'seasonal-notes-card' });
+			const current = addSeasonLink(card, season, 'seasonal-notes-current', 'Current season');
+			addIcon(current, SEASON_ICONS[season.key], 'seasonal-notes-current-icon');
+			const text = current.createDiv({ cls: 'seasonal-notes-current-text' });
+			text.createDiv({ text: season.name, cls: 'seasonal-notes-current-name' });
+			text.createDiv({
 				text: `${season.start.format('MMM D')} – ${season.end.format('MMM D, YYYY')}`,
-				cls: 'seasonal-notes-now-dates',
+				cls: 'seasonal-notes-now-muted',
 			});
-			addSeason(container, season.previous, 'Previous');
-			addSeason(container, season.next, 'Next');
+			addMissingIcon(current);
+			addProgress(card, season, date);
+
+			const nav = container.createDiv({ cls: 'seasonal-notes-nav' });
+			const previous = addSeasonLink(nav, season.previous, 'seasonal-notes-nav-link', 'Previous season');
+			addIcon(previous, 'chevron-left');
+			previous.createSpan({ text: season.previous.name });
+			const next = addSeasonLink(nav, season.next, 'seasonal-notes-nav-link mod-next', 'Next season');
+			next.createSpan({ text: season.next.name });
+			addIcon(next, 'chevron-right');
 		},
 	});
 }
 
+/** A bar with one segment per month, as wide as the month's share of the season. */
+function addProgress(parent: HTMLElement, season: Season, date: Moment): void {
+	const { day, totalDays, months } = getSeasonProgress(season, date);
+	const left = totalDays - day;
+	const remaining = left === 0 ? 'Last day' : `${left} ${left === 1 ? 'day' : 'days'} left`;
+
+	const bar = parent.createDiv({ cls: 'seasonal-notes-progress' });
+	bar.setAttribute('role', 'img');
+	bar.setAttribute('aria-label', `Day ${day} of ${totalDays}`);
+	for (const { month, days, elapsed } of months) {
+		const part = bar.createDiv({ cls: 'seasonal-notes-progress-month' });
+		part.style.flexGrow = String(days);
+		part.toggleClass('is-current', month.isSame(date, 'month'));
+		const fill = part.createDiv({ cls: 'seasonal-notes-progress-track' }).createDiv();
+		fill.style.width = `${(elapsed / days) * 100}%`;
+		part.createSpan({ text: month.format('MMM') });
+	}
+
+	const caption = parent.createDiv({ cls: 'seasonal-notes-caption seasonal-notes-now-muted' });
+	caption.createSpan({ text: `Day ${day} of ${totalDays}` });
+	caption.createSpan({ text: remaining });
+}
+
+function addIcon(parent: HTMLElement, icon: string, cls = ''): void {
+	setIcon(parent.createSpan({ cls: `seasonal-notes-icon ${cls}`.trim() }), icon);
+}
+
+/** Marks a link whose note doesn't exist yet, so color isn't the only sign. */
+function addMissingIcon(link: HTMLElement): void {
+	if (link.hasClass('is-missing')) addIcon(link, 'plus', 'seasonal-notes-missing-icon');
+}
+
 interface PanelLink {
-	text: string;
+	cls: string;
+	/** Read by screen readers and shown as the tooltip. */
+	label: string;
 	exists: boolean;
 	open(newLeaf: PaneType | boolean): Promise<void>;
 }
 
-function addLink(plugin: SeasonalNotesPlugin, parent: HTMLElement, link: PanelLink): void {
-	const el = parent.createEl('a', {
-		text: link.text,
-		href: '#',
-		cls: link.exists ? 'internal-link' : 'internal-link is-unresolved',
-	});
-	if (!link.exists) el.setAttribute('aria-label', 'Create this note');
+function addLink(plugin: SeasonalNotesPlugin, parent: HTMLElement, link: PanelLink): HTMLElement {
+	const el = parent.createEl('a', { href: '#', cls: `seasonal-notes-link ${link.cls}` });
+	el.toggleClass('is-missing', !link.exists);
+	el.setAttribute('aria-label', link.exists ? link.label : `${link.label} (new note)`);
 	const open = async (event: MouseEvent) => {
 		event.preventDefault();
 		await link.open(Keymap.isModEvent(event));
@@ -192,4 +252,5 @@ function addLink(plugin: SeasonalNotesPlugin, parent: HTMLElement, link: PanelLi
 	el.addEventListener('auxclick', (event) => {
 		if (event.button === 1) void open(event);
 	});
+	return el;
 }

@@ -71,7 +71,10 @@ export class SeasonalNotesSettingTab extends PluginSettingTab {
 		this.displayFiles();
 		this.displaySeasons();
 		this.displayNames();
-		new Setting(this.containerEl).setName('Daily and monthly notes').setHeading();
+		new Setting(this.containerEl)
+			.setName('Daily and monthly notes')
+			.setDesc(this.describeDetection())
+			.setHeading();
 		this.displayLocation('daily');
 		this.displayLocation('monthly');
 	}
@@ -202,6 +205,19 @@ export class SeasonalNotesSettingTab extends PluginSettingTab {
 					}),
 			);
 		}
+	}
+
+	/** Says whether the daily and monthly settings need any attention. */
+	private describeDetection(): string {
+		const purpose = 'Seasonal Notes uses these to find your daily and monthly notes.';
+		const daily = detectFromApp(this.app, 'daily').source;
+		const monthly = detectFromApp(this.app, 'monthly').source;
+		if (daily && monthly) {
+			const sources = daily === monthly ? daily : `${daily} and ${monthly}`;
+			return `${purpose} They’re read from ${sources}, so you don’t need to do anything here. Fill in a field only to use something different.`;
+		}
+		const missing = [daily ? '' : 'daily', monthly ? '' : 'monthly'].filter(Boolean).join(' and ');
+		return `${purpose} No settings were detected for ${missing} notes. If the defaults below don’t match yours, fill in the fields.`;
 	}
 
 	private displayLocation(kind: NoteKind): void {

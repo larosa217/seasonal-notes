@@ -1,7 +1,9 @@
 import moment from 'moment';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+	changeHemisphere,
 	DEFAULT_SEASON_CONFIG,
+	describeHemispheres,
 	getLabelsError,
 	getNameFormatError,
 	getSeasonForDate,
@@ -255,6 +257,27 @@ describe('moving hemisphere', () => {
 			season = season.next;
 		}
 		expect(day(parse('2031 Winter', back).start)).toBe('2031-12-01');
+	});
+});
+
+describe('changeHemisphere', () => {
+	const change = (config: SeasonConfig, ...args: ['northern' | 'southern', number | null]) => ({
+		...config,
+		...changeHemisphere(config, ...args),
+	});
+
+	it('records a move, and a move back', () => {
+		const moved = change(change(north, 'southern', 2028), 'northern', 2031);
+		expect(describeHemispheres(moved)).toBe('Northern, then Southern from 2028, then Northern from 2031');
+	});
+
+	it('undoes, replaces and clears moves', () => {
+		const moved = change(north, 'southern', 2028);
+		expect(describeHemispheres(change(moved, 'northern', 2028))).toBe('Northern');
+		expect(describeHemispheres(change(moved, 'southern', 2027))).toBe('Northern, then Southern from 2027');
+		expect(describeHemispheres(change(moved, 'southern', 2030))).toBe('Northern, then Southern from 2028');
+		expect(describeHemispheres(change(moved, 'southern', null))).toBe('Southern');
+		expect(north.hemisphereChanges).toEqual([]);
 	});
 });
 

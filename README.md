@@ -12,6 +12,14 @@ A season belongs to the year it starts in, so Dec 2026 to Feb 2027 is `2026 Wint
 
 The default is `{year} {season}`. For season-first names, use `{season} {years}`.
 
+## Settings
+
+- **Season note folder** and **Template** for new notes
+- **Season dates**: meteorological (whole months) or astronomical (from the equinoxes and solstices)
+- **Hemisphere**: a change can start from a chosen year, so earlier notes keep their names and dates
+- **Name format** and season names
+- **Daily and monthly notes**: formats and folders are detected from Periodic Notes, or from the core Daily notes plugin for daily notes. You can override each one. Those plugins' settings are only read, never changed.
+
 ## Commands
 
 - **Open current season**

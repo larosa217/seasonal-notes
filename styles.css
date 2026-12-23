@@ -1,0 +1,7 @@
+.seasonal-notes-warning {
+	color: var(--text-warning);
+}
+
+.seasonal-notes-summary {
+	margin-block: var(--size-4-4);
+}

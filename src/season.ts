@@ -65,6 +65,8 @@ const KEYS: Record<Hemisphere, readonly [SeasonKey, SeasonKey, SeasonKey, Season
 	southern: ['fall', 'winter', 'spring', 'summer'],
 };
 
+export const SEASON_KEYS = KEYS.northern;
+
 const INDEXES: readonly SeasonIndex[] = [0, 1, 2, 3];
 
 /** English names that are always understood, whatever the labels are set to. */
@@ -76,7 +78,7 @@ const ALIASES: Record<string, SeasonKey> = {
 	winter: 'winter',
 };
 
-function hemisphereIn(year: number, config: SeasonConfig): Hemisphere {
+export function hemisphereIn(year: number, config: SeasonConfig): Hemisphere {
 	let latest: HemisphereChange | undefined;
 	for (const change of config.hemisphereChanges) {
 		if (change.fromYear <= year && (!latest || change.fromYear >= latest.fromYear)) {
@@ -84,6 +86,36 @@ function hemisphereIn(year: number, config: SeasonConfig): Hemisphere {
 		}
 	}
 	return latest?.hemisphere ?? config.hemisphere;
+}
+
+/**
+ * Changes the hemisphere for seasons starting in `fromYear` or later, or for all
+ * years if it is null. Later changes are replaced.
+ */
+export function changeHemisphere(
+	config: SeasonConfig,
+	hemisphere: Hemisphere,
+	fromYear: number | null,
+): Pick<SeasonConfig, 'hemisphere' | 'hemisphereChanges'> {
+	if (fromYear === null) return { hemisphere, hemisphereChanges: [] };
+	const earlier = config.hemisphereChanges
+		.filter((change) => change.fromYear < fromYear)
+		.sort((a, b) => a.fromYear - b.fromYear);
+	const isChange = hemisphereIn(fromYear - 1, config) !== hemisphere;
+	return {
+		hemisphere: config.hemisphere,
+		hemisphereChanges: isChange ? [...earlier, { fromYear, hemisphere }] : earlier,
+	};
+}
+
+/** For example "Northern", or "Northern, then Southern from 2028". */
+export function describeHemispheres(config: SeasonConfig): string {
+	const names = { northern: 'Northern', southern: 'Southern' };
+	const changes = [...config.hemisphereChanges].sort((a, b) => a.fromYear - b.fromYear);
+	return [
+		names[config.hemisphere],
+		...changes.map((change) => `then ${names[change.hemisphere]} from ${change.fromYear}`),
+	].join(', ');
 }
 
 function seasonStart(year: number, index: SeasonIndex, style: SeasonStyle): Moment {

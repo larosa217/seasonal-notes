@@ -1,0 +1,114 @@
+/**
+ * Where daily and monthly notes live: detected from other plugins' settings,
+ * unless overridden in this plugin's settings. Nothing here changes those
+ * settings.
+ */
+import type { App } from 'obsidian';
+
+export type NoteKind = 'daily' | 'monthly';
+
+export interface NoteLocation {
+	/** A moment format. It can include folders, like `YYYY/MM/YYYY-MM-DD`. */
+	format: string;
+	/** Empty means the vault's root. */
+	folder: string;
+}
+
+export interface DetectedLocation extends NoteLocation {
+	/** The plugin the settings came from, or null for the built-in defaults. */
+	source: string | null;
+}
+
+/** An empty value means "use what was detected". A folder of `/` is the root. */
+export type LocationOverrides = Record<NoteKind, NoteLocation>;
+
+const DEFAULT_FORMATS: Record<NoteKind, string> = {
+	daily: 'YYYY-MM-DD',
+	monthly: 'YYYY-MM',
+};
+
+function asRecord(value: unknown): Record<string, unknown> {
+	return typeof value === 'object' && value !== null
+		? (value as Record<string, unknown>)
+		: {};
+}
+
+function asText(value: unknown): string {
+	return typeof value === 'string' ? value.trim() : '';
+}
+
+export function cleanFolder(folder: string): string {
+	return folder.trim().replace(/^\/+|\/+$/g, '');
+}
+
+/** Periodic Notes' settings for one kind of note, from either of its layouts. */
+function periodicNotesEntry(settings: unknown, kind: NoteKind): Record<string, unknown> {
+	const all = asRecord(settings);
+	if (!Array.isArray(all.calendarSets)) return asRecord(all[kind]);
+	// The 1.0 betas group settings into calendar sets.
+	const sets = all.calendarSets.map(asRecord);
+	const active = sets.find((set) => set.id === all.activeCalendarSet) ?? sets[0];
+	return asRecord(active?.[kind === 'daily' ? 'day' : 'month']);
+}
+
+/**
+ * Works out a note location from raw plugin settings, which can be anything.
+ * Pass undefined for a plugin that isn't enabled.
+ */
+export function detectLocation(
+	kind: NoteKind,
+	periodicNotes: unknown,
+	coreDailyNotes: unknown,
+): DetectedLocation {
+	const toLocation = (entry: Record<string, unknown>, source: string | null) => ({
+		format: asText(entry.format) || DEFAULT_FORMATS[kind],
+		folder: cleanFolder(asText(entry.folder)),
+		source,
+	});
+	const entry = periodicNotesEntry(periodicNotes, kind);
+	if (entry.enabled === true) return toLocation(entry, 'Periodic Notes');
+	if (kind === 'daily' && coreDailyNotes !== undefined) {
+		return toLocation(asRecord(coreDailyNotes), 'Daily notes');
+	}
+	return toLocation({}, null);
+}
+
+/** Applies the overrides on top of what was detected. */
+export function resolveLocation(detected: NoteLocation, override: NoteLocation): NoteLocation {
+	return {
+		format: override.format.trim() || detected.format,
+		folder: override.folder.trim() ? cleanFolder(override.folder) : detected.folder,
+	};
+}
+
+interface AppInternals {
+	plugins?: { plugins?: Record<string, { settings?: unknown } | undefined> };
+	internalPlugins?: {
+		getPluginById?(
+			id: string,
+		): { enabled?: boolean; instance?: { options?: unknown } } | null | undefined;
+	};
+}
+
+/** The 1.0 betas of Periodic Notes keep their settings in a Svelte store. */
+function readStore(settings: unknown): unknown {
+	if (typeof asRecord(settings).subscribe !== 'function') return settings;
+	const store = settings as {
+		subscribe(run: (value: unknown) => void): (() => void) | undefined;
+	};
+	let value: unknown;
+	const stop = store.subscribe((current) => (value = current));
+	stop?.();
+	return value;
+}
+
+/** Reads the current settings of Periodic Notes and the core Daily notes plugin. */
+export function detectFromApp(app: App, kind: NoteKind): DetectedLocation {
+	const { plugins, internalPlugins } = app as unknown as AppInternals;
+	const core = internalPlugins?.getPluginById?.('daily-notes');
+	return detectLocation(
+		kind,
+		readStore(plugins?.plugins?.['periodic-notes']?.settings),
+		core?.enabled ? (core.instance?.options ?? {}) : undefined,
+	);
+}

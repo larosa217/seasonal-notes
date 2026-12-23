@@ -1,3 +1,4 @@
+import type { LocationOverrides } from './periodic';
 import {
 	DEFAULT_SEASON_CONFIG,
 	getLabelsError,
@@ -10,23 +11,34 @@ export interface SeasonalNotesSettings extends SeasonConfig {
 	folder: string;
 	/** Path of the template file. Empty means no template. */
 	templatePath: string;
+	/** Manual daily and monthly note settings. Empty values are detected. */
+	overrides: LocationOverrides;
 }
 
 export const DEFAULT_SETTINGS: SeasonalNotesSettings = {
 	...DEFAULT_SEASON_CONFIG,
 	folder: '',
 	templatePath: '',
+	overrides: {
+		daily: { format: '', folder: '' },
+		monthly: { format: '', folder: '' },
+	},
 };
 
 /** Fills in missing values, and replaces a name format or labels that can't work. */
 export function mergeSettings(
 	saved: Partial<SeasonalNotesSettings> | null,
 ): SeasonalNotesSettings {
+	const { overrides } = DEFAULT_SETTINGS;
 	const settings = {
 		...DEFAULT_SETTINGS,
 		...saved,
 		labels: { ...DEFAULT_SETTINGS.labels, ...saved?.labels },
 		hemisphereChanges: [...(saved?.hemisphereChanges ?? [])],
+		overrides: {
+			daily: { ...overrides.daily, ...saved?.overrides?.daily },
+			monthly: { ...overrides.monthly, ...saved?.overrides?.monthly },
+		},
 	};
 	if (getNameFormatError(settings.nameFormat)) {
 		settings.nameFormat = DEFAULT_SETTINGS.nameFormat;

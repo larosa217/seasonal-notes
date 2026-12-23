@@ -4,6 +4,7 @@ import { SeasonNotes } from './notes';
 import { SeasonPicker } from './picker';
 import { getSeasonForDate, type Season } from './season';
 import { DEFAULT_SETTINGS, mergeSettings, type SeasonalNotesSettings } from './settings';
+import { SeasonalNotesSettingTab } from './settings-tab';
 
 export default class SeasonalNotesPlugin extends Plugin {
 	settings: SeasonalNotesSettings = DEFAULT_SETTINGS;
@@ -12,6 +13,7 @@ export default class SeasonalNotesPlugin extends Plugin {
 
 	async onload() {
 		await this.loadSettings();
+		this.addSettingTab(new SeasonalNotesSettingTab(this.app, this));
 
 		this.addCommand({
 			id: 'open-current-season',

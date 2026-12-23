@@ -1,0 +1,9 @@
+{
+	"id": "seasonal-notes",
+	"name": "Seasonal Notes",
+	"version": "0.1.0",
+	"minAppVersion": "1.7.2",
+	"description": "Seasonal planning notes: a seasonal alternative to quarterly notes.",
+	"author": "LaRosa Johnson",
+	"isDesktopOnly": false
+}

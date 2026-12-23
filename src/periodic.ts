@@ -3,6 +3,7 @@
  * unless overridden in this plugin's settings. Nothing here changes those
  * settings.
  */
+import type { Moment } from 'moment';
 import type { App } from 'obsidian';
 
 export type NoteKind = 'daily' | 'monthly';
@@ -81,6 +82,14 @@ export function resolveLocation(detected: NoteLocation, override: NoteLocation):
 	};
 }
 
+/** The link to a monthly note: its name, or its full path if the name has no year. */
+export function monthlyLink(month: Moment, { format, folder }: NoteLocation): string {
+	const path = month.format(format);
+	const name = path.split('/').pop() ?? path;
+	if (name.includes(month.format('YYYY'))) return name;
+	return folder ? `${folder}/${path}` : path;
+}
+
 interface AppInternals {
 	plugins?: { plugins?: Record<string, { settings?: unknown } | undefined> };
 	internalPlugins?: {
@@ -111,4 +120,9 @@ export function detectFromApp(app: App, kind: NoteKind): DetectedLocation {
 		readStore(plugins?.plugins?.['periodic-notes']?.settings),
 		core?.enabled ? (core.instance?.options ?? {}) : undefined,
 	);
+}
+
+/** Where daily or monthly notes live, after applying the overrides. */
+export function locateNotes(app: App, kind: NoteKind, overrides: LocationOverrides): NoteLocation {
+	return resolveLocation(detectFromApp(app, kind), overrides[kind]);
 }

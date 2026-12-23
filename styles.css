@@ -5,3 +5,31 @@
 .seasonal-notes-summary {
 	margin-block: var(--size-4-4);
 }
+
+.seasonal-notes-now-section + .seasonal-notes-now-section {
+	margin-top: var(--size-4-6);
+}
+
+.seasonal-notes-now-title {
+	margin-bottom: var(--size-4-1);
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+	font-weight: var(--font-semibold);
+}
+
+.seasonal-notes-now-dates {
+	margin-bottom: var(--size-4-3);
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+}
+
+.seasonal-notes-now-row {
+	display: flex;
+	gap: var(--size-4-2);
+	padding-block: var(--size-2-1);
+}
+
+.seasonal-notes-now-label {
+	min-width: 5em;
+	color: var(--text-muted);
+}

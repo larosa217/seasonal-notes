@@ -1,5 +1,4 @@
 import { normalizePath, Notice, TFile, type App, type PaneType } from 'obsidian';
-import { detectFromApp, resolveLocation } from './periodic';
 import { fillPlaceholders } from './placeholders';
 import { createSeasonParser, type Season } from './season';
 import type { SeasonalNotesSettings } from './settings';
@@ -103,11 +102,7 @@ export class SeasonNotes {
 		if (content.includes('<%')) {
 			new Notice(`${template.path} has Templater commands, but Templater isn’t available.`);
 		}
-		const monthly = resolveLocation(
-			detectFromApp(this.app, 'monthly'),
-			this.getSettings().overrides.monthly,
-		);
-		return vault.create(path, fillPlaceholders(content, season, monthly));
+		return vault.create(path, fillPlaceholders(content, season));
 	}
 
 	private template(): TFile | null {

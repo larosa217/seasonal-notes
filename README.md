@@ -28,6 +28,10 @@ The default is `{year} {season}`. For season-first names, use `{season} {years}`
 
 A missing note is created from your template. Existing notes are found by title anywhere in the vault and are never overwritten.
 
+## Now panel
+
+Run **Open Now panel**, or use the leaf icon in the ribbon. The panel links to today's daily note, the current season, and the seasons before and after it. These always follow today's date, whichever note is open. A faded link means the note doesn't exist yet, and clicking it creates the note.
+
 ## Templates
 
 If Templater is enabled, it processes the template. Get the note's season from its title:
@@ -36,7 +40,7 @@ If Templater is enabled, it processes the template. Get the note's season from i
 <%*
 const season = app.plugins.plugins["seasonal-notes"].api.getSeason(tp.file.title);
 -%>
-<% season.months.map((m) => `[[${m.format("YYYY-MM")}|${m.format("MMM YY")}]]`).join(" - ") %>
+<% season.monthLinks.join(" - ") %>
 ```
 
 Without Templater, these placeholders work: `{{title}}`, `{{season}}`, `{{year}}`, `{{previous}}`, `{{next}}`, `{{months}}`, `{{start}}`, `{{end}}` and `{{date}}` (same as start). Dates take a format, such as `{{start:MMMM D}}`.
@@ -47,8 +51,34 @@ Without Templater, these placeholders work: `{{title}}`, `{{season}}`, `{{year}}
 
 - `getSeason(title)`: the season for a note title, or `null`
 - `getSeasonForDate(date)`: the season a date falls in, or `null` if the date is invalid
+- `registerNowSection(section)`: adds a section to the Now panel, and returns a function that removes it
+- `refreshNowPanel(id?)`: redraws one section, or all of them
 
-A season has `name`, `label`, `key`, `year`, `start`, `end`, `previous`, `next` and `months`. Dates are moment objects; `end` is the end of the season's last day.
+A season has `name`, `label`, `key`, `year`, `start`, `end`, `previous`, `next`, `months` and `monthLinks` (such as `[[2026-12|Dec 26]]`). Dates are moment objects; `end` is the end of the season's last day.
+
+### Adding a section to the Now panel
+
+Another plugin can add a section from its `onload`. The `seasonal-notes:ready` event covers Seasonal Notes loading later or being reloaded.
+
+```ts
+let remove = () => {};
+const add = (api) => {
+	remove = api.registerNowSection({
+		id: 'my-moon-plugin:phase',
+		title: 'Moon',
+		order: 100, // optional: the built-in sections are 10 and 20
+		render: (container, { date, season, component }) => {
+			container.setText(`Moon phase for ${date.format('MMM D')}`);
+		},
+	});
+};
+const api = this.app.plugins.plugins['seasonal-notes']?.api;
+if (api) add(api);
+this.registerEvent(this.app.workspace.on('seasonal-notes:ready', add));
+this.register(() => remove());
+```
+
+`render` runs when the panel opens, the day or the settings change, or a refresh is requested. Use `component` to register events or intervals; they are cleaned up before the next render.
 
 ## Development
 

@@ -1,16 +1,6 @@
-import type { Moment } from 'moment';
-import type { NoteLocation } from './periodic';
 import type { Season } from './season';
 
 const DATE_FORMAT = 'YYYY-MM-DD';
-
-/** The note's name, or its full path if the name alone has no year in it. */
-function monthlyLink(month: Moment, { format, folder }: NoteLocation): string {
-	const path = month.format(format);
-	const name = path.split('/').pop() ?? path;
-	if (name.includes(month.format('YYYY'))) return name;
-	return folder ? `${folder}/${path}` : path;
-}
 
 /**
  * Simple template placeholders, used when Templater isn't available. Every date
@@ -20,11 +10,7 @@ function monthlyLink(month: Moment, { format, folder }: NoteLocation): string {
  * (links to the monthly notes), and `{{start}}`, `{{end}}` and `{{date}}` (the
  * same as start), which take a moment format: `{{start:MMMM D}}`.
  */
-export function fillPlaceholders(
-	template: string,
-	season: Season,
-	monthly: NoteLocation,
-): string {
+export function fillPlaceholders(template: string, season: Season): string {
 	return template.replace(
 		/\{\{\s*(\w+)\s*(?::([^{}]*))?\}\}/g,
 		(match, name: string, format?: string) => {
@@ -41,9 +27,7 @@ export function fillPlaceholders(
 				case 'next':
 					return season.next.name;
 				case 'months':
-					return season.months
-						.map((m) => `[[${monthlyLink(m, monthly)}|${m.format('MMM YY')}]]`)
-						.join(' - ');
+					return season.monthLinks.join(' - ');
 				case 'start':
 				case 'date':
 					return season.start.format(dateFormat);

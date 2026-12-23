@@ -1,15 +1,19 @@
 import { moment, Plugin } from 'obsidian';
 import { createApi, type SeasonalNotesApi } from './api';
 import { SeasonNotes } from './notes';
+import { NowSections } from './now-sections';
+import { NOW_VIEW_TYPE, NowView, registerBuiltInSections } from './now-view';
+import { locateNotes, monthlyLink } from './periodic';
 import { SeasonPicker } from './picker';
-import { getSeasonForDate, type Season } from './season';
+import { getSeasonForDate, type Season, type SeasonConfig } from './season';
 import { DEFAULT_SETTINGS, mergeSettings, type SeasonalNotesSettings } from './settings';
 import { SeasonalNotesSettingTab } from './settings-tab';
 
 export default class SeasonalNotesPlugin extends Plugin {
 	settings: SeasonalNotesSettings = DEFAULT_SETTINGS;
-	readonly api: SeasonalNotesApi = createApi(() => this.settings);
-	private readonly notes = new SeasonNotes(this.app, () => this.settings);
+	readonly nowSections = new NowSections((id) => this.refreshNowPanel(id));
+	readonly api: SeasonalNotesApi = createApi(() => this.seasonConfig(), this.nowSections);
+	readonly notes = new SeasonNotes(this.app, () => this.seasonConfig());
 
 	async onload() {
 		await this.loadSettings();
@@ -35,13 +39,36 @@ export default class SeasonalNotesPlugin extends Plugin {
 		this.addCommand({
 			id: 'open-season-by-name',
 			name: 'Open season by name',
-			callback: () => new SeasonPicker(this.app, this.notes, this.settings).open(),
+			callback: () => new SeasonPicker(this.app, this.notes, this.seasonConfig()).open(),
 		});
+
+		registerBuiltInSections(this);
+		this.registerView(NOW_VIEW_TYPE, (leaf) => new NowView(leaf, this));
+		this.addRibbonIcon('leaf', 'Open Now panel', () => this.openNowPanel());
+		this.addCommand({
+			id: 'open-now-panel',
+			name: 'Open Now panel',
+			callback: () => this.openNowPanel(),
+		});
+
+		// Lets other plugins add their sections, whichever plugin loads first.
+		this.app.workspace.trigger('seasonal-notes:ready', this.api);
+	}
+
+	/** The settings, plus links to monthly notes in their detected location. */
+	seasonConfig(): SeasonalNotesSettings & SeasonConfig {
+		const { settings } = this;
+		return {
+			...settings,
+			monthLink: (month) =>
+				monthlyLink(month, locateNotes(this.app, 'monthly', settings.overrides)),
+		};
 	}
 
 	/** Called when data.json changes outside this app, such as through Sync. */
 	async onExternalSettingsChange() {
 		await this.loadSettings();
+		this.refreshNowPanel();
 	}
 
 	async loadSettings() {
@@ -52,11 +79,28 @@ export default class SeasonalNotesPlugin extends Plugin {
 
 	async saveSettings() {
 		await this.saveData(this.settings);
+		this.refreshNowPanel();
+	}
+
+	private async openNowPanel() {
+		const { workspace } = this.app;
+		let leaf = workspace.getLeavesOfType(NOW_VIEW_TYPE)[0] ?? null;
+		if (!leaf) {
+			leaf = workspace.getRightLeaf(false);
+			await leaf?.setViewState({ type: NOW_VIEW_TYPE, active: true });
+		}
+		if (leaf) await workspace.revealLeaf(leaf);
+	}
+
+	private refreshNowPanel(id?: string) {
+		for (const leaf of this.app.workspace.getLeavesOfType(NOW_VIEW_TYPE)) {
+			if (leaf.view instanceof NowView) leaf.view.refresh(id);
+		}
 	}
 
 	/** Opens a season found from a starting season, or from today if there is none. */
 	private openRelative(step: (season: Season) => Season, from: Season | null) {
-		const start = from ?? getSeasonForDate(moment(), this.settings);
+		const start = from ?? getSeasonForDate(moment(), this.seasonConfig());
 		if (start) void this.notes.open(step(start));
 	}
 }

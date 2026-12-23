@@ -31,6 +31,8 @@ export interface SeasonConfig {
 	 */
 	nameFormat: string;
 	labels: Record<SeasonKey, string>;
+	/** The link target for a month's note. Defaults to `YYYY-MM`. */
+	monthLink?: (month: Moment) => string;
 }
 
 export const DEFAULT_SEASON_CONFIG: SeasonConfig = {
@@ -57,6 +59,8 @@ export interface Season {
 	readonly next: Season;
 	/** The first day of each month the season covers. */
 	readonly months: Moment[];
+	/** A link to each month's note, e.g. `[[2026-12|Dec 26]]`. */
+	readonly monthLinks: string[];
 }
 
 /** Season names in calendar order: those starting around Mar, Jun, Sep, Dec. */
@@ -193,6 +197,11 @@ class CalendarSeason implements Season {
 			months.push(month);
 		}
 		return months;
+	}
+
+	get monthLinks(): string[] {
+		const target = this.config.monthLink ?? ((month: Moment) => month.format('YYYY-MM'));
+		return this.months.map((month) => `[[${target(month)}|${month.format('MMM YY')}]]`);
 	}
 }
 

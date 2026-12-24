@@ -19,7 +19,7 @@ If you use Periodic Notes or the core Daily notes plugin, your formats and folde
 
 ## Now panel
 
-The panel shows today, the current season and its months, and the seasons before and after it. Select any of them to open its note, or to create it if it doesn't exist yet. The panel always follows today's date, whichever note is open.
+The panel shows today, the current season and its months, and the seasons before and after it. Select any of them to open its note, or to create it if it doesn't exist yet. The panel always follows today's date.
 
 You can choose between three styles:
 

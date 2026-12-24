@@ -1,4 +1,5 @@
-import { Keymap, moment, Platform, prepareFuzzySearch, SuggestModal, type App } from 'obsidian';
+import { Keymap, Platform, prepareFuzzySearch, SuggestModal, type App } from 'obsidian';
+import { moment } from './moment';
 import type { SeasonNotes } from './notes';
 import { getSeasonForDate, parseTypedSeason, type Season, type SeasonConfig } from './season';
 

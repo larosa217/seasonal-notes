@@ -1,8 +1,8 @@
 import {
 	AbstractInputSuggest,
-	moment,
 	Notice,
 	PluginSettingTab,
+	requireApiVersion,
 	Setting,
 	TFile,
 	TFolder,
@@ -13,6 +13,7 @@ import {
 import { BackfillModal } from './backfill';
 import { HemisphereModal } from './hemisphere-modal';
 import type SeasonalNotesPlugin from './main';
+import { moment } from './moment';
 import {
 	cleanFolder,
 	detectFromApp,
@@ -31,6 +32,10 @@ import {
 } from './season';
 import { PANEL_STYLES, type PanelStyle, type SeasonalNotesSettings } from './settings';
 import { createStarterTemplate } from './starter-template';
+
+const NAME_FORMAT_DESCRIPTION =
+	'Use {season} with {year} (the year it starts in) or {years} (such as 2026-27).';
+const TEMPLATE_DESCRIPTION = 'The note new season notes are made from.';
 
 /** How the settings refer to each kind of note. */
 const KIND_TEXT: Record<NoteKind, { title: string; current: string }> = {
@@ -78,6 +83,18 @@ class PathSuggest extends AbstractInputSuggest<string> {
 	}
 }
 
+interface SettingRow {
+	name: string;
+	desc?: string;
+	render: (setting: Setting) => void;
+}
+
+interface SettingsGroup {
+	type: 'group';
+	heading?: string;
+	items: SettingRow[];
+}
+
 export class SeasonalNotesSettingTab extends PluginSettingTab {
 	constructor(
 		app: App,
@@ -86,22 +103,54 @@ export class SeasonalNotesSettingTab extends PluginSettingTab {
 		super(app, plugin);
 	}
 
-	display(): void {
-		this.renderSettings();
+	/**
+	 * The settings, which Obsidian 1.13 and later renders and can search. Also
+	 * called when the plugin loads, so slow work belongs in the render functions.
+	 */
+	getSettingDefinitions(): SettingsGroup[] {
+		return [
+			{ type: 'group', items: this.defineFiles() },
+			{ type: 'group', heading: 'Seasons', items: this.defineSeasons() },
+			{ type: 'group', heading: 'Names', items: this.defineNames() },
+			{ type: 'group', heading: 'Season property', items: this.defineProperty() },
+			{ type: 'group', heading: 'Now panel', items: this.definePanel() },
+			{
+				type: 'group',
+				heading: 'Daily, weekly and monthly notes',
+				items: [
+					{
+						name: 'Detected settings',
+						render: (setting) => {
+							setting.setDesc(this.describeDetection());
+						},
+					},
+					...NOTE_KINDS.flatMap((kind) => this.defineLocation(kind)),
+				],
+			},
+		];
 	}
 
-	private renderSettings(): void {
+	/** Renders the same settings in Obsidian versions before 1.13. */
+	display(): void {
+		this.renderAll();
+	}
+
+	private renderAll(): void {
 		this.containerEl.empty();
-		this.displayFiles();
-		this.displaySeasons();
-		this.displayNames();
-		this.displayProperty();
-		this.displayPanel();
-		new Setting(this.containerEl)
-			.setName('Daily, weekly and monthly notes')
-			.setDesc(this.describeDetection())
-			.setHeading();
-		for (const kind of NOTE_KINDS) this.displayLocation(kind);
+		for (const { heading, items } of this.getSettingDefinitions()) {
+			if (heading) new Setting(this.containerEl).setName(heading).setHeading();
+			for (const { name, desc, render } of items) {
+				const setting = new Setting(this.containerEl).setName(name);
+				if (desc) setting.setDesc(desc);
+				render(setting);
+			}
+		}
+	}
+
+	/** Shows the settings again after something other than a field changed them. */
+	private refresh(): void {
+		if (requireApiVersion('1.13.0')) this.update();
+		else this.renderAll();
 	}
 
 	private async save(changes: Partial<SeasonalNotesSettings>): Promise<void> {
@@ -109,37 +158,48 @@ export class SeasonalNotesSettingTab extends PluginSettingTab {
 		await this.plugin.saveSettings();
 	}
 
-	private displayFiles(): void {
-		const { settings } = this.plugin;
-		new Setting(this.containerEl)
-			.setName('Season note folder')
-			.setDesc('Where new season notes are created. Existing ones are found anywhere in the vault.')
-			.addText((text) => {
-				new PathSuggest(this.app, text.inputEl, 'folder');
-				text.setPlaceholder('Vault root')
-					.setValue(settings.folder)
-					.onChange((value) => this.save({ folder: cleanFolder(value) }));
-			});
+	private defineFiles(): SettingRow[] {
+		return [
+			{
+				name: 'Season note folder',
+				desc: 'Where new season notes are created. Existing ones are found anywhere in the vault.',
+				render: (setting) => {
+					setting.addText((text) => {
+						new PathSuggest(this.app, text.inputEl, 'folder');
+						text.setPlaceholder('Vault root')
+							.setValue(this.plugin.settings.folder)
+							.onChange((value) => this.save({ folder: cleanFolder(value) }));
+					});
+				},
+			},
+			{
+				name: 'Template',
+				desc: TEMPLATE_DESCRIPTION,
+				render: (setting) => this.renderTemplate(setting),
+			},
+		];
+	}
 
-		const template = new Setting(this.containerEl).setName('Template');
+	private renderTemplate(setting: Setting): void {
+		const { templatePath } = this.plugin.settings;
 		let starter: ButtonComponent | undefined;
 		const showStatus = (path: string) => {
-			template.setDesc('The note new season notes are made from.');
+			setting.setDesc(TEMPLATE_DESCRIPTION);
 			starter?.buttonEl.toggle(!path || !this.noteExists(path));
-			if (path && !this.noteExists(path)) this.addStatus(template, 'This note doesn’t exist.', true);
+			if (path && !this.noteExists(path)) this.addStatus(setting, 'This note doesn’t exist.', true);
 		};
-		template.addButton((button) => {
+		setting.addButton((button) => {
 			starter = button;
 			button.setButtonText('Create starter template').onClick(async () => {
 				button.setDisabled(true);
 				await this.createTemplate();
 			});
 		});
-		showStatus(settings.templatePath);
-		template.addText((text) => {
+		showStatus(templatePath);
+		setting.addText((text) => {
 			new PathSuggest(this.app, text.inputEl, 'note');
 			text.setPlaceholder('No template')
-				.setValue(settings.templatePath)
+				.setValue(templatePath)
 				.onChange(async (value) => {
 					showStatus(value.trim());
 					await this.save({ templatePath: value.trim() });
@@ -157,138 +217,163 @@ export class SeasonalNotesSettingTab extends PluginSettingTab {
 			console.error('Seasonal Notes: couldn’t create the template.', error);
 			new Notice('Couldn’t create the template.');
 		}
-		this.renderSettings();
+		this.refresh();
 	}
 
-	private displaySeasons(): void {
-		const { settings } = this.plugin;
-		new Setting(this.containerEl).setName('Seasons').setHeading();
-
-		new Setting(this.containerEl)
-			.setName('Season dates')
-			.setDesc(
-				'Meteorological seasons are whole months, such as December to February. ' +
+	private defineSeasons(): SettingRow[] {
+		return [
+			{
+				name: 'Season dates',
+				desc:
+					'Meteorological seasons are whole months, such as December to February. ' +
 					'Astronomical seasons begin on the equinoxes and solstices, in your local time.',
-			)
-			.addDropdown((dropdown) =>
-				dropdown
-					.addOption('meteorological', 'Meteorological')
-					.addOption('astronomical', 'Astronomical')
-					.setValue(settings.style)
-					.onChange((value) => this.save({ style: value as SeasonStyle })),
-			);
-
-		new Setting(this.containerEl)
-			.setName('Hemisphere')
-			.setDesc(`${describeHemispheres(settings)}. This sets the season names, not their dates.`)
-			.addButton((button) =>
-				button.setButtonText('Change').onClick(() => {
-					new HemisphereModal(this.app, this.plugin, async (changes) => {
-						await this.save(changes);
-						this.renderSettings();
-					}).open();
-				}),
-			);
+				render: (setting) => {
+					setting.addDropdown((dropdown) =>
+						dropdown
+							.addOption('meteorological', 'Meteorological')
+							.addOption('astronomical', 'Astronomical')
+							.setValue(this.plugin.settings.style)
+							.onChange((value) => this.save({ style: value as SeasonStyle })),
+					);
+				},
+			},
+			{
+				name: 'Hemisphere',
+				desc: `${describeHemispheres(this.plugin.settings)}. This sets the season names, not their dates.`,
+				render: (setting) => {
+					setting.addButton((button) =>
+						button.setButtonText('Change').onClick(() => {
+							new HemisphereModal(this.app, this.plugin, async (changes) => {
+								await this.save(changes);
+								this.refresh();
+							}).open();
+						}),
+					);
+				},
+			},
+		];
 	}
 
-	private displayNames(): void {
-		new Setting(this.containerEl).setName('Names').setHeading();
-
-		// Season notes recognized when the tab opened, to warn about losing them.
-		const parse = createSeasonParser(this.plugin.settings);
-		const recognized = this.app.vault
-			.getMarkdownFiles()
-			.map((file) => file.basename)
-			.filter((title) => parse(title));
-
+	private defineNames(): SettingRow[] {
 		const draft = {
 			nameFormat: this.plugin.settings.nameFormat,
 			labels: { ...this.plugin.settings.labels },
 		};
-		const format = new Setting(this.containerEl).setName('Name format');
-		const refresh = () => {
-			format.setDesc(
-				'Use {season} with {year} (the year it starts in) or {years} (such as 2026-27).',
-			);
-			const error = getNameFormatError(draft.nameFormat) ?? getLabelsError(draft.labels);
-			if (error) {
-				this.addStatus(format, `${error} Not saved.`, true);
-				return false;
-			}
-			const config = { ...this.plugin.settings, ...draft };
-			const winter = getSeasonForDate([2026, 11, 25], config);
-			const spring = winter?.next;
-			this.addStatus(format, `Examples: ${winter?.name}, ${spring?.name}`);
-
-			const parseNew = createSeasonParser(config);
-			const lost = recognized.filter((title) => !parseNew(title)).length;
-			if (lost > 0) {
-				const notes = lost === 1 ? '1 existing season note' : `${lost} existing season notes`;
-				this.addStatus(format, `${notes} won’t be recognized until renamed.`, true);
-			}
-			return true;
-		};
+		// Season notes recognized when the tab opened, to warn about losing them.
+		let recognized: string[] = [];
+		let format: Setting | undefined;
 		const saveNames = async () => {
-			if (refresh()) await this.save({ ...draft, labels: { ...draft.labels } });
+			if (format && this.checkNames(format, draft, recognized)) {
+				await this.save({ ...draft, labels: { ...draft.labels } });
+			}
 		};
-
-		format.addText((text) =>
-			text.setValue(draft.nameFormat).onChange(async (value) => {
-				draft.nameFormat = value.trim();
-				await saveNames();
-			}),
-		);
-		refresh();
 
 		const names = { spring: 'Spring', summer: 'Summer', fall: 'Fall', winter: 'Winter' };
-		for (const key of SEASON_KEYS) {
-			new Setting(this.containerEl).setName(`${names[key]} name`).addText((text) =>
-				text
-					.setPlaceholder(names[key])
-					.setValue(draft.labels[key])
-					.onChange(async (value) => {
-						draft.labels[key] = value.trim() || names[key];
-						await saveNames();
-					}),
-			);
+		return [
+			{
+				name: 'Name format',
+				desc: NAME_FORMAT_DESCRIPTION,
+				render: (setting) => {
+					format = setting;
+					const parse = createSeasonParser(this.plugin.settings);
+					recognized = this.app.vault
+						.getMarkdownFiles()
+						.map((file) => file.basename)
+						.filter((title) => parse(title));
+					setting.addText((text) =>
+						text.setValue(draft.nameFormat).onChange(async (value) => {
+							draft.nameFormat = value.trim();
+							await saveNames();
+						}),
+					);
+					this.checkNames(setting, draft, recognized);
+				},
+			},
+			...SEASON_KEYS.map((key) => ({
+				name: `${names[key]} name`,
+				render: (setting: Setting) => {
+					setting.addText((text) =>
+						text
+							.setPlaceholder(names[key])
+							.setValue(draft.labels[key])
+							.onChange(async (value) => {
+								draft.labels[key] = value.trim() || names[key];
+								await saveNames();
+							}),
+					);
+				},
+			})),
+		];
+	}
+
+	/** Shows examples or problems under the name format. Returns whether the names can be saved. */
+	private checkNames(
+		setting: Setting,
+		draft: Pick<SeasonalNotesSettings, 'nameFormat' | 'labels'>,
+		recognized: string[],
+	): boolean {
+		setting.setDesc(NAME_FORMAT_DESCRIPTION);
+		const error = getNameFormatError(draft.nameFormat) ?? getLabelsError(draft.labels);
+		if (error) {
+			this.addStatus(setting, `${error} Not saved.`, true);
+			return false;
 		}
+		const config = { ...this.plugin.settings, ...draft };
+		const winter = getSeasonForDate([2026, 11, 25], config);
+		const spring = winter?.next;
+		this.addStatus(setting, `Examples: ${winter?.name}, ${spring?.name}`);
+
+		const parseNew = createSeasonParser(config);
+		const lost = recognized.filter((title) => !parseNew(title)).length;
+		if (lost > 0) {
+			const notes = lost === 1 ? '1 existing season note' : `${lost} existing season notes`;
+			this.addStatus(setting, `${notes} won’t be recognized until renamed.`, true);
+		}
+		return true;
 	}
 
-	private displayProperty(): void {
-		new Setting(this.containerEl).setName('Season property').setHeading();
-		new Setting(this.containerEl)
-			.setName('Add to new notes')
-			.setDesc(
-				'Adds a season property to new daily, weekly, monthly and season notes. A value that’s already there is kept.',
-			)
-			.addToggle((toggle) =>
-				toggle
-					.setValue(this.plugin.settings.stampNewNotes)
-					.onChange((value) => this.save({ stampNewNotes: value })),
-			);
-		new Setting(this.containerEl)
-			.setName('Existing notes')
-			.setDesc('Shows what would change, and asks before changing anything.')
-			.addButton((button) =>
-				button
-					.setButtonText('Preview')
-					.onClick(() => new BackfillModal(this.app, this.plugin).open()),
-			);
+	private defineProperty(): SettingRow[] {
+		return [
+			{
+				name: 'Add to new notes',
+				desc: 'Adds a season property to new daily, weekly, monthly and season notes. A value that’s already there is kept.',
+				render: (setting) => {
+					setting.addToggle((toggle) =>
+						toggle
+							.setValue(this.plugin.settings.stampNewNotes)
+							.onChange((value) => this.save({ stampNewNotes: value })),
+					);
+				},
+			},
+			{
+				name: 'Existing notes',
+				desc: 'Shows what would change, and asks before changing anything.',
+				render: (setting) => {
+					setting.addButton((button) =>
+						button
+							.setButtonText('Preview')
+							.onClick(() => new BackfillModal(this.app, this.plugin).open()),
+					);
+				},
+			},
+		];
 	}
 
-	private displayPanel(): void {
-		new Setting(this.containerEl).setName('Now panel').setHeading();
-		new Setting(this.containerEl)
-			.setName('Panel style')
-			.setDesc(
-				'Colorful gives each season its own color and a tinted card. Calm keeps the color but not the card. Match theme uses your accent color all year.',
-			)
-			.addDropdown((dropdown) =>
-				dropdown
-					.addOptions(PANEL_STYLES)
-					.setValue(this.plugin.settings.panelStyle)
-					.onChange((value) => this.save({ panelStyle: value as PanelStyle })),
-			);
+	private definePanel(): SettingRow[] {
+		return [
+			{
+				name: 'Panel style',
+				desc: 'Colorful gives each season its own color and a tinted card. Calm keeps the color but not the card. Match theme uses your accent color all year.',
+				render: (setting) => {
+					setting.addDropdown((dropdown) =>
+						dropdown
+							.addOptions(PANEL_STYLES)
+							.setValue(this.plugin.settings.panelStyle)
+							.onChange((value) => this.save({ panelStyle: value as PanelStyle })),
+					);
+				},
+			},
+		];
 	}
 
 	/** Says whether the daily, weekly and monthly settings need any attention. */
@@ -303,40 +388,50 @@ export class SeasonalNotesSettingTab extends PluginSettingTab {
 		return `${purpose} No settings were detected for ${joinWords(missing)} notes. If the defaults below don’t match yours, fill in the fields.`;
 	}
 
-	private displayLocation(kind: NoteKind): void {
+	private defineLocation(kind: NoteKind): SettingRow[] {
 		// Read each time, because Sync can replace the settings object.
 		const override = () => this.plugin.settings.overrides[kind];
-		const detected = detectFromApp(this.app, kind);
 		const { title, current: currentLabel } = KIND_TEXT[kind];
-		const place = detected.folder || 'the vault root';
-		const found = detected.source
-			? `Detected from ${detected.source}: ${detected.format} in ${place}.`
-			: `Nothing detected, so the default is ${detected.format} in ${place}.`;
-
-		const format = new Setting(this.containerEl).setName(`${title} format`);
-		const refresh = () => {
-			format.setDesc(found);
-			const current = resolveLocation(detected, override());
-			const path = [current.folder, moment().format(current.format)].filter(Boolean).join('/');
-			this.addStatus(format, `${currentLabel} would be: ${path}`);
-		};
+		let showStatus = () => {};
 		const bind = (text: TextComponent, field: 'format' | 'folder') => {
 			text.setValue(override()[field]).onChange(async (value) => {
 				override()[field] = value.trim();
-				refresh();
+				showStatus();
 				await this.plugin.saveSettings();
 			});
 		};
-		format.addText((text) => bind(text.setPlaceholder(detected.format), 'format'));
-		refresh();
 
-		new Setting(this.containerEl)
-			.setName(`${title} folder`)
-			.setDesc('Leave empty to use the detected folder, or enter / for the vault root.')
-			.addText((text) => {
-				new PathSuggest(this.app, text.inputEl, 'folder');
-				bind(text.setPlaceholder(detected.folder || 'Vault root'), 'folder');
-			});
+		return [
+			{
+				name: `${title} format`,
+				render: (setting) => {
+					const detected = detectFromApp(this.app, kind);
+					const place = detected.folder || 'the vault root';
+					const found = detected.source
+						? `Detected from ${detected.source}: ${detected.format} in ${place}.`
+						: `Nothing detected, so the default is ${detected.format} in ${place}.`;
+					showStatus = () => {
+						setting.setDesc(found);
+						const current = resolveLocation(detected, override());
+						const path = [current.folder, moment().format(current.format)].filter(Boolean).join('/');
+						this.addStatus(setting, `${currentLabel} would be: ${path}`);
+					};
+					setting.addText((text) => bind(text.setPlaceholder(detected.format), 'format'));
+					showStatus();
+				},
+			},
+			{
+				name: `${title} folder`,
+				desc: 'Leave empty to use the detected folder, or enter / for the vault root.',
+				render: (setting) => {
+					const { folder } = detectFromApp(this.app, kind);
+					setting.addText((text) => {
+						new PathSuggest(this.app, text.inputEl, 'folder');
+						bind(text.setPlaceholder(folder || 'Vault root'), 'folder');
+					});
+				},
+			},
+		];
 	}
 
 	private addStatus(setting: Setting, text: string, isWarning = false): void {

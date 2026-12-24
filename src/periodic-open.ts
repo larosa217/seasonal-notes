@@ -1,6 +1,7 @@
-import { moment, normalizePath, TFile, type App, type PaneType } from 'obsidian';
+import { normalizePath, TFile, type App, type PaneType } from 'obsidian';
 import type { Moment } from 'moment';
 import { createNote, showOpenError } from './create';
+import { moment } from './moment';
 import {
 	detectFromApp,
 	locateNotes,

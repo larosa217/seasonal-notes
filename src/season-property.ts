@@ -2,8 +2,8 @@
  * The `season` property: which season a note belongs to, and whether its
  * property says so. Pure functions: nothing here touches the vault.
  */
-import { moment } from 'obsidian';
 import type { Moment } from 'moment';
+import { moment } from './moment';
 import { NOTE_KINDS, type NoteKind, type NoteLocation } from './periodic';
 import { createSeasonParser, getSeasonForDate, type SeasonConfig } from './season';
 

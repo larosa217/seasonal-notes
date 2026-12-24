@@ -1,6 +1,7 @@
-import { moment, Plugin } from 'obsidian';
+import { Plugin } from 'obsidian';
 import { createApi, type SeasonalNotesApi } from './api';
 import { BackfillModal } from './backfill';
+import { moment } from './moment';
 import { SeasonNotes } from './notes';
 import { NowSections } from './now-sections';
 import { NOW_VIEW_TYPE, NowView, registerBuiltInSections } from './now-view';

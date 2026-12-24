@@ -1,5 +1,5 @@
 import type { Moment } from 'moment';
-import { moment } from 'obsidian';
+import { moment } from './moment';
 import type { Season } from './season';
 
 const DATE_FORMAT = 'YYYY-MM-DD';

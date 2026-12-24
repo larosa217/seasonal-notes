@@ -1,5 +1,6 @@
-import { Modal, moment, Setting, type App, type ButtonComponent } from 'obsidian';
+import { Modal, Setting, type App, type ButtonComponent } from 'obsidian';
 import type SeasonalNotesPlugin from './main';
+import { moment } from './moment';
 import {
 	changeHemisphere,
 	createSeasonParser,

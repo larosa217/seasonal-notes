@@ -3,7 +3,6 @@ import {
 	debounce,
 	ItemView,
 	Keymap,
-	moment,
 	Platform,
 	setIcon,
 	type PaneType,
@@ -12,6 +11,7 @@ import {
 import type { Moment } from 'moment';
 import { findMonth, findToday, openMonth, openToday } from './periodic-open';
 import type SeasonalNotesPlugin from './main';
+import { moment } from './moment';
 import type { NowSection } from './now-sections';
 import { getSeasonForDate, getSeasonProgress, type Season, type SeasonKey } from './season';
 

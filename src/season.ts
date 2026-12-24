@@ -2,9 +2,9 @@
  * Season dates, naming and title parsing. Pure functions: nothing here touches
  * the vault, the UI or today's date.
  */
-import { moment } from 'obsidian';
 import type { Moment, MomentInput } from 'moment';
 import { equinoxOrSolstice, type SeasonIndex } from './astronomy';
+import { moment } from './moment';
 
 export type SeasonStyle = 'meteorological' | 'astronomical';
 export type Hemisphere = 'northern' | 'southern';

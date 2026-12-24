@@ -141,6 +141,8 @@ The views tell notes apart by name: `2026-12`, `2026-W51` and `2026-12-24`. If y
 
 Seasonal Notes makes no network requests, collects no data and doesn't access files outside your vault. It reads the settings of Periodic Notes and Daily notes to find your notes, but never changes them.
 
+To find your notes and suggest folders and templates, it looks through the names and locations of the files in your vault. This stays on your device.
+
 ## For developers
 
 - [API](docs/API.md): read seasons from templates and other plugins, or add a section to the Now panel

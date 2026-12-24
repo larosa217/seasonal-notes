@@ -1,11 +1,13 @@
 import {
 	AbstractInputSuggest,
 	moment,
+	Notice,
 	PluginSettingTab,
 	Setting,
 	TFile,
 	TFolder,
 	type App,
+	type ButtonComponent,
 	type TextComponent,
 } from 'obsidian';
 import { BackfillModal } from './backfill';
@@ -28,6 +30,7 @@ import {
 	type SeasonStyle,
 } from './season';
 import { PANEL_STYLES, type PanelStyle, type SeasonalNotesSettings } from './settings';
+import { createStarterTemplate } from './starter-template';
 
 /** How the settings refer to each kind of note. */
 const KIND_TEXT: Record<NoteKind, { title: string; current: string }> = {
@@ -119,10 +122,19 @@ export class SeasonalNotesSettingTab extends PluginSettingTab {
 			});
 
 		const template = new Setting(this.containerEl).setName('Template');
+		let starter: ButtonComponent | undefined;
 		const showStatus = (path: string) => {
 			template.setDesc('The note new season notes are made from.');
+			starter?.buttonEl.toggle(!path || !this.noteExists(path));
 			if (path && !this.noteExists(path)) this.addStatus(template, 'This note doesn’t exist.', true);
 		};
+		template.addButton((button) => {
+			starter = button;
+			button.setButtonText('Create starter template').onClick(async () => {
+				button.setDisabled(true);
+				await this.createTemplate();
+			});
+		});
 		showStatus(settings.templatePath);
 		template.addText((text) => {
 			new PathSuggest(this.app, text.inputEl, 'note');
@@ -133,6 +145,19 @@ export class SeasonalNotesSettingTab extends PluginSettingTab {
 					await this.save({ templatePath: value.trim() });
 				});
 		});
+	}
+
+	/** Adds a ready-made template to the vault and selects it. */
+	private async createTemplate(): Promise<void> {
+		try {
+			const { path } = await createStarterTemplate(this.app);
+			await this.save({ templatePath: path });
+			new Notice(`Created ${path}. New season notes will use it.`);
+		} catch (error) {
+			console.error('Seasonal Notes: couldn’t create the template.', error);
+			new Notice('Couldn’t create the template.');
+		}
+		this.renderSettings();
 	}
 
 	private displaySeasons(): void {

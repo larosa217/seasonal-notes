@@ -18,16 +18,70 @@ The default is `{year} {season}`. For season-first names, use `{season} {years}`
 - **Season dates**: meteorological (whole months) or astronomical (from the equinoxes and solstices)
 - **Hemisphere**: a change can start from a chosen year, so earlier notes keep their names and dates
 - **Name format** and season names
+- **Add to new notes**: adds the [season property](#season-property) to new daily, weekly, monthly and season notes
 - **Panel style**: Colorful, Calm (no tinted card) or Match theme (your accent color all year)
-- **Daily and monthly notes**: formats and folders are detected from Periodic Notes, or from the core Daily notes plugin for daily notes. You can override each one. Those plugins' settings are only read, never changed.
+- **Daily, weekly and monthly notes**: formats and folders are detected from Periodic Notes, or from the core Daily notes plugin for daily notes. You can override each one. Those plugins' settings are only read, never changed.
 
 ## Commands
 
 - **Open current season**
 - **Open previous season** and **Open next season**: relative to the open season note, or to today if none is open
 - **Open season by name**: pick a season, or type one like `2027 Spring`
+- **Add season to existing notes**: previews the change, then asks before adding the season property
 
 A missing note is created from your template. Existing notes are found by title anywhere in the vault and are never overwritten.
+
+## Season property
+
+New daily, weekly, monthly and season notes get a `season` property, such as `season: 2026 Winter`. It comes from the note's own date or title, and is added once Templater has finished. A value that's already there is never changed automatically. Notes more than a minute old when they appear, such as those Sync brings to a new device, are left alone.
+
+A week or month that touches two seasons gets both, as a list, so it shows up in both season notes. To stop Obsidian marking those lists as a type mismatch, set the `season` property's type to **List**: click its icon in any note's properties and choose **Property type**. Notes with a single season work as they are.
+
+For older notes, run **Add season to existing notes**. It shows how many notes have no season, the right one or a different one. Different values are only replaced if you turn that option on. You can stop at any time and run it again later.
+
+To list a season's notes, embed this Base in the season note, or in its template. It has a view each for monthly, weekly and daily notes, and opens on the first one:
+
+````
+```base
+filters:
+  and:
+    - list(season).contains(this.season)
+    - file.path != this.file.path
+views:
+  - type: table
+    name: Monthly notes
+    filters:
+      and:
+        - /^\d{4}-\d{2}$/.matches(file.basename)
+    order:
+      - file.name
+    sort:
+      - property: file.name
+        direction: ASC
+  - type: table
+    name: Weekly notes
+    filters:
+      and:
+        - /^\d{4}-W\d{2}$/.matches(file.basename)
+    order:
+      - file.name
+    sort:
+      - property: file.name
+        direction: ASC
+  - type: table
+    name: Daily notes
+    filters:
+      and:
+        - /^\d{4}-\d{2}-\d{2}$/.matches(file.basename)
+    order:
+      - file.name
+    sort:
+      - property: file.name
+        direction: ASC
+```
+````
+
+The views tell notes apart by name: `2026-12`, `2026-W51` and `2026-12-24`. If yours are named differently, change the pattern in each view's filter.
 
 ## Now panel
 
@@ -35,14 +89,19 @@ Run **Open Now panel**, or use the leaf icon in the ribbon. The panel shows toda
 
 ## Templates
 
-If Templater is enabled, it processes the template. Get the note's season from its title:
+To start with a ready-made template for Templater, copy [templates/Seasonal Note.md](templates/Seasonal%20Note.md) into your vault and choose it under **Template** in the settings. Change the headings as you like, but keep the block at the top, which reads the season from the note's title. These tags work anywhere below it:
 
-```
-<%*
-const season = app.plugins.plugins["seasonal-notes"].api.getSeason(tp.file.title);
--%>
-<% season.monthLinks.join(" - ") %>
-```
+| Tag | Result for `2026 Winter` |
+| --- | --- |
+| `<% season.name %>` | 2026 Winter |
+| `<% season.label %>` | Winter |
+| `<% season.previous.name %>` | 2026 Fall |
+| `<% season.next.name %>` | 2027 Spring |
+| `<% season.start.format("MMMM D, YYYY") %>` | December 1, 2026 |
+| `<% season.end.format("MMMM D, YYYY") %>` | February 28, 2027 |
+| `<% season.monthLinks.join(" - ") %>` | Links to the season's monthly notes |
+
+The `season` property is added for you, so it doesn't need to be in any of your templates.
 
 Without Templater, these placeholders work: `{{title}}`, `{{season}}`, `{{year}}`, `{{previous}}`, `{{next}}`, `{{months}}`, `{{start}}`, `{{end}}` and `{{date}}` (same as start). Dates take a format, such as `{{start:MMMM D}}`.
 

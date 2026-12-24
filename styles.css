@@ -6,6 +6,15 @@
 	margin-block: var(--size-4-4);
 }
 
+.seasonal-notes-differences {
+	margin-bottom: var(--size-4-3);
+}
+
+.seasonal-notes-differences > ul {
+	max-height: 30vh;
+	overflow-y: auto;
+}
+
 /* Now panel. The season sets one color, taken from the theme. */
 
 .seasonal-notes-now {

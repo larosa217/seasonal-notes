@@ -1,12 +1,14 @@
 /**
- * Where daily and monthly notes live: detected from other plugins' settings,
+ * Where daily, weekly and monthly notes live: detected from other plugins' settings,
  * unless overridden in this plugin's settings. Nothing here changes those
  * settings.
  */
 import type { Moment } from 'moment';
 import type { App } from 'obsidian';
 
-export type NoteKind = 'daily' | 'monthly';
+export const NOTE_KINDS = ['daily', 'weekly', 'monthly'] as const;
+
+export type NoteKind = (typeof NOTE_KINDS)[number];
 
 export interface NoteLocation {
 	/** A moment format. It can include folders, like `YYYY/MM/YYYY-MM-DD`. */
@@ -27,7 +29,15 @@ export type LocationOverrides = Record<NoteKind, NoteLocation>;
 
 const DEFAULT_FORMATS: Record<NoteKind, string> = {
 	daily: 'YYYY-MM-DD',
+	weekly: 'gggg-[W]ww',
 	monthly: 'YYYY-MM',
+};
+
+/** What the 1.0 betas of Periodic Notes call each kind of note. */
+const CALENDAR_SET_KEYS: Record<NoteKind, string> = {
+	daily: 'day',
+	weekly: 'week',
+	monthly: 'month',
 };
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -51,7 +61,7 @@ function periodicNotesEntry(settings: unknown, kind: NoteKind): Record<string, u
 	// The 1.0 betas group settings into calendar sets.
 	const sets = all.calendarSets.map(asRecord);
 	const active = sets.find((set) => set.id === all.activeCalendarSet) ?? sets[0];
-	return asRecord(active?.[kind === 'daily' ? 'day' : 'month']);
+	return asRecord(active?.[CALENDAR_SET_KEYS[kind]]);
 }
 
 /**
@@ -126,7 +136,7 @@ export function detectFromApp(app: App, kind: NoteKind): DetectedLocation {
 	);
 }
 
-/** Where daily or monthly notes live, after applying the overrides. */
+/** Where one kind of note lives, after applying the overrides. */
 export function locateNotes(app: App, kind: NoteKind, overrides: LocationOverrides): NoteLocation {
 	return resolveLocation(detectFromApp(app, kind), overrides[kind]);
 }

@@ -1,5 +1,6 @@
 import { moment, Plugin } from 'obsidian';
 import { createApi, type SeasonalNotesApi } from './api';
+import { BackfillModal } from './backfill';
 import { SeasonNotes } from './notes';
 import { NowSections } from './now-sections';
 import { NOW_VIEW_TYPE, NowView, registerBuiltInSections } from './now-view';
@@ -8,6 +9,7 @@ import { SeasonPicker } from './picker';
 import { getSeasonForDate, type Season, type SeasonConfig } from './season';
 import { DEFAULT_SETTINGS, mergeSettings, type SeasonalNotesSettings } from './settings';
 import { SeasonalNotesSettingTab } from './settings-tab';
+import { SeasonStamper } from './stamp';
 
 export default class SeasonalNotesPlugin extends Plugin {
 	settings: SeasonalNotesSettings = DEFAULT_SETTINGS;
@@ -40,6 +42,13 @@ export default class SeasonalNotesPlugin extends Plugin {
 			id: 'open-season-by-name',
 			name: 'Open season by name',
 			callback: () => new SeasonPicker(this.app, this.notes, this.seasonConfig()).open(),
+		});
+
+		this.addChild(new SeasonStamper(this));
+		this.addCommand({
+			id: 'add-season-to-existing-notes',
+			name: 'Add season to existing notes',
+			callback: () => new BackfillModal(this.app, this).open(),
 		});
 
 		registerBuiltInSections(this);

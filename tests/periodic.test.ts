@@ -37,6 +37,14 @@ describe('detectLocation', () => {
 		});
 	});
 
+	it('reads weekly notes from both layouts', () => {
+		const weekly = { enabled: true, format: 'GGGG-[W]WW', folder: 'W' };
+		const expected = { format: 'GGGG-[W]WW', folder: 'W' };
+		expect(detectLocation('weekly', { weekly }, {})).toMatchObject(expected);
+		expect(detectLocation('weekly', { calendarSets: [{ week: weekly }] }, {})).toMatchObject(expected);
+		expect(detectLocation('weekly', undefined, {})).toMatchObject({ format: 'gggg-[W]ww', source: null });
+	});
+
 	it('uses core Daily notes for daily notes only', () => {
 		const off = { daily: { ...periodic.daily, enabled: false } };
 		const core = { folder: 'Days', format: 'DD-MM-YYYY' };

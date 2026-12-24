@@ -8,9 +8,16 @@ import {
 	type App,
 	type TextComponent,
 } from 'obsidian';
+import { BackfillModal } from './backfill';
 import { HemisphereModal } from './hemisphere-modal';
 import type SeasonalNotesPlugin from './main';
-import { cleanFolder, detectFromApp, resolveLocation, type NoteKind } from './periodic';
+import {
+	cleanFolder,
+	detectFromApp,
+	NOTE_KINDS,
+	resolveLocation,
+	type NoteKind,
+} from './periodic';
 import {
 	createSeasonParser,
 	describeHemispheres,
@@ -21,6 +28,20 @@ import {
 	type SeasonStyle,
 } from './season';
 import { PANEL_STYLES, type PanelStyle, type SeasonalNotesSettings } from './settings';
+
+/** How the settings refer to each kind of note. */
+const KIND_TEXT: Record<NoteKind, { title: string; current: string }> = {
+	daily: { title: 'Daily note', current: 'Today’s' },
+	weekly: { title: 'Weekly note', current: 'This week’s' },
+	monthly: { title: 'Monthly note', current: 'This month’s' },
+};
+
+/** Joins words as in "daily, weekly and monthly". */
+function joinWords(words: string[]): string {
+	return words.length < 2
+		? words.join('')
+		: `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`;
+}
 
 /** Suggests vault paths while typing in a text field. */
 class PathSuggest extends AbstractInputSuggest<string> {
@@ -71,13 +92,13 @@ export class SeasonalNotesSettingTab extends PluginSettingTab {
 		this.displayFiles();
 		this.displaySeasons();
 		this.displayNames();
+		this.displayProperty();
 		this.displayPanel();
 		new Setting(this.containerEl)
-			.setName('Daily and monthly notes')
+			.setName('Daily, weekly and monthly notes')
 			.setDesc(this.describeDetection())
 			.setHeading();
-		this.displayLocation('daily');
-		this.displayLocation('monthly');
+		for (const kind of NOTE_KINDS) this.displayLocation(kind);
 	}
 
 	private async save(changes: Partial<SeasonalNotesSettings>): Promise<void> {
@@ -208,6 +229,28 @@ export class SeasonalNotesSettingTab extends PluginSettingTab {
 		}
 	}
 
+	private displayProperty(): void {
+		new Setting(this.containerEl).setName('Season property').setHeading();
+		new Setting(this.containerEl)
+			.setName('Add to new notes')
+			.setDesc(
+				'Adds a season property to new daily, weekly, monthly and season notes. A value that’s already there is kept.',
+			)
+			.addToggle((toggle) =>
+				toggle
+					.setValue(this.plugin.settings.stampNewNotes)
+					.onChange((value) => this.save({ stampNewNotes: value })),
+			);
+		new Setting(this.containerEl)
+			.setName('Existing notes')
+			.setDesc('Shows what would change, and asks before changing anything.')
+			.addButton((button) =>
+				button
+					.setButtonText('Preview')
+					.onClick(() => new BackfillModal(this.app, this.plugin).open()),
+			);
+	}
+
 	private displayPanel(): void {
 		new Setting(this.containerEl).setName('Now panel').setHeading();
 		new Setting(this.containerEl)
@@ -223,24 +266,23 @@ export class SeasonalNotesSettingTab extends PluginSettingTab {
 			);
 	}
 
-	/** Says whether the daily and monthly settings need any attention. */
+	/** Says whether the daily, weekly and monthly settings need any attention. */
 	private describeDetection(): string {
-		const purpose = 'Seasonal Notes uses these to find your daily and monthly notes.';
-		const daily = detectFromApp(this.app, 'daily').source;
-		const monthly = detectFromApp(this.app, 'monthly').source;
-		if (daily && monthly) {
-			const sources = daily === monthly ? daily : `${daily} and ${monthly}`;
-			return `${purpose} They’re read from ${sources}, so you don’t need to do anything here. Fill in a field only to use something different.`;
+		const purpose = 'Seasonal Notes uses these to find your daily, weekly and monthly notes.';
+		const sources = NOTE_KINDS.map((kind) => detectFromApp(this.app, kind).source);
+		const missing = NOTE_KINDS.filter((_, index) => !sources[index]);
+		if (missing.length === 0) {
+			const found = [...new Set(sources)].filter((source) => source !== null);
+			return `${purpose} They’re read from ${joinWords(found)}, so you don’t need to do anything here. Fill in a field only to use something different.`;
 		}
-		const missing = [daily ? '' : 'daily', monthly ? '' : 'monthly'].filter(Boolean).join(' and ');
-		return `${purpose} No settings were detected for ${missing} notes. If the defaults below don’t match yours, fill in the fields.`;
+		return `${purpose} No settings were detected for ${joinWords(missing)} notes. If the defaults below don’t match yours, fill in the fields.`;
 	}
 
 	private displayLocation(kind: NoteKind): void {
 		// Read each time, because Sync can replace the settings object.
 		const override = () => this.plugin.settings.overrides[kind];
 		const detected = detectFromApp(this.app, kind);
-		const title = kind === 'daily' ? 'Daily note' : 'Monthly note';
+		const { title, current: currentLabel } = KIND_TEXT[kind];
 		const place = detected.folder || 'the vault root';
 		const found = detected.source
 			? `Detected from ${detected.source}: ${detected.format} in ${place}.`
@@ -251,7 +293,7 @@ export class SeasonalNotesSettingTab extends PluginSettingTab {
 			format.setDesc(found);
 			const current = resolveLocation(detected, override());
 			const path = [current.folder, moment().format(current.format)].filter(Boolean).join('/');
-			this.addStatus(format, `${kind === 'daily' ? 'Today’s' : 'This month’s'} would be: ${path}`);
+			this.addStatus(format, `${currentLabel} would be: ${path}`);
 		};
 		const bind = (text: TextComponent, field: 'format' | 'folder') => {
 			text.setValue(override()[field]).onChange(async (value) => {

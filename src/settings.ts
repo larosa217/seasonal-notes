@@ -21,7 +21,9 @@ export interface SeasonalNotesSettings extends SeasonConfig {
 	/** Path of the template file. Empty means no template. */
 	templatePath: string;
 	panelStyle: PanelStyle;
-	/** Manual daily and monthly note settings. Empty values are detected. */
+	/** Adds the season property to new daily, weekly, monthly and season notes. */
+	stampNewNotes: boolean;
+	/** Manual daily, weekly and monthly note settings. Empty values are detected. */
 	overrides: LocationOverrides;
 }
 
@@ -30,8 +32,10 @@ export const DEFAULT_SETTINGS: SeasonalNotesSettings = {
 	folder: '',
 	templatePath: '',
 	panelStyle: 'colorful',
+	stampNewNotes: true,
 	overrides: {
 		daily: { format: '', folder: '' },
+		weekly: { format: '', folder: '' },
 		monthly: { format: '', folder: '' },
 	},
 };
@@ -48,6 +52,7 @@ export function mergeSettings(
 		hemisphereChanges: [...(saved?.hemisphereChanges ?? [])],
 		overrides: {
 			daily: { ...overrides.daily, ...saved?.overrides?.daily },
+			weekly: { ...overrides.weekly, ...saved?.overrides?.weekly },
 			monthly: { ...overrides.monthly, ...saved?.overrides?.monthly },
 		},
 	};

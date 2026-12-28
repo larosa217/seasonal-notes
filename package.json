@@ -1,6 +1,6 @@
 {
 	"name": "seasonal-notes",
-	"version": "0.2.0",
+	"version": "0.3.0",
 	"description": "Plan by season instead of by quarter, with season notes, a sidebar panel and a season property for your periodic notes.",
 	"main": "main.js",
 	"type": "module",

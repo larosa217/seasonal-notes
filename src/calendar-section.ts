@@ -198,7 +198,9 @@ class CalendarGrid extends Component implements HoverParent {
 	}
 
 	private addCell(row: HTMLElement, kind: CellKind, start: Moment, text: string): HTMLElement {
-		const el = row.createEl('td').createDiv({
+		const td = row.createEl('td');
+		td.toggleClass('seasonal-notes-calendar-week', kind === 'weekly');
+		const el = td.createDiv({
 			cls: `seasonal-notes-calendar-cell mod-${kind}`,
 			text,
 		});

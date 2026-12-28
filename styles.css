@@ -337,7 +337,7 @@
 	text-transform: uppercase;
 }
 
-.seasonal-notes-calendar td:has(.mod-weekly) {
+.seasonal-notes-calendar-week {
 	border-inline-end: 1px solid var(--background-modifier-border);
 }
 

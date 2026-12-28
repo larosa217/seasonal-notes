@@ -22,7 +22,7 @@ export interface NowSection {
 	title?: string;
 	/** An icon to show beside the title: any icon name Obsidian knows. */
 	icon?: string;
-	/** Lower comes first. The built-in sections are 10 and 20; the default is 100. */
+	/** Lower comes first. The built-in sections are 10, 20 and 30; the default is 100. */
 	order?: number;
 	/**
 	 * Fills an empty element. Called when the panel opens, the day or the settings

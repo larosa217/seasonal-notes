@@ -1,6 +1,7 @@
 import { Plugin } from 'obsidian';
 import { createApi, type SeasonalNotesApi } from './api';
 import { BackfillModal } from './backfill';
+import { CalendarSection } from './calendar-section';
 import { moment } from './moment';
 import { SeasonNotes } from './notes';
 import { NowSections } from './now-sections';
@@ -18,6 +19,8 @@ export default class SeasonalNotesPlugin extends Plugin {
 	readonly nowSections = new NowSections((id) => this.refreshNowPanel(id));
 	readonly api: SeasonalNotesApi = createApi(() => this.seasonConfig(), this.nowSections);
 	readonly notes = new SeasonNotes(this.app, () => this.seasonConfig());
+
+	private calendar?: CalendarSection;
 
 	async onload() {
 		await this.loadSettings();
@@ -56,6 +59,8 @@ export default class SeasonalNotesPlugin extends Plugin {
 		});
 
 		registerBuiltInSections(this);
+		this.calendar = new CalendarSection(this);
+		this.calendar.sync();
 		this.registerView(NOW_VIEW_TYPE, (leaf) => new NowView(leaf, this));
 		this.addRibbonIcon('leaf', 'Open Now panel', () => this.openNowPanel());
 		this.addCommand({
@@ -81,6 +86,7 @@ export default class SeasonalNotesPlugin extends Plugin {
 	/** Called when data.json changes outside this app, such as through Sync. */
 	async onExternalSettingsChange() {
 		await this.loadSettings();
+		this.calendar?.sync();
 		this.refreshNowPanel();
 	}
 
@@ -92,6 +98,7 @@ export default class SeasonalNotesPlugin extends Plugin {
 
 	async saveSettings() {
 		await this.saveData(this.settings);
+		this.calendar?.sync();
 		this.refreshNowPanel();
 	}
 

@@ -29,6 +29,17 @@ You can choose between three styles:
 | ![Now panel with a tinted card in the season's color](docs/images/now-panel-colorful.png) | ![Now panel in the season's color, without the card](docs/images/now-panel-calm.png) | ![Now panel in the theme's accent color](docs/images/now-panel-theme.png) |
 | A tinted card in the season's color | The season's color, without the card | Your accent color all year |
 
+### Calendar
+
+Turn on **Show calendar** in the settings to add a month calendar below the season.
+
+- Select a day or a week number to open its note. If the note doesn't exist, you're asked before it's created from your template.
+- Filled dots show how long a note is: one for every 250 words, up to five. A hollow dot means it has open tasks.
+- Select the month's name to go back to today.
+- Hold Cmd (Ctrl on Windows and Linux) and point at a day to preview its note, or select it to open the note in a split. Right-click for the file menu.
+
+Weeks start on the day your language's locale uses.
+
 ## Settings
 
 ![Seasonal Notes settings for the folder, template, season dates, hemisphere and names](docs/images/settings.png)
@@ -157,6 +168,10 @@ To find your notes and suggest folders and templates, it looks through the names
 
 - [API](docs/API.md): read seasons from templates and other plugins, or add a section to the Now panel
 - [Contributing](CONTRIBUTING.md): build and test the plugin
+
+## Credits
+
+The calendar in the Now panel is adapted from [Calendar](https://github.com/liamcain/obsidian-calendar-plugin) by [Liam Cain](https://github.com/liamcain), used under the MIT License. His copyright and license notice is in [src/calendar.ts](src/calendar.ts), and is included in the released `main.js` and `styles.css`.
 
 ## License
 

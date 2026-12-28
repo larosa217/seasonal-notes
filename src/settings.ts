@@ -21,6 +21,8 @@ export interface SeasonalNotesSettings extends SeasonConfig {
 	/** Path of the template file. Empty means no template. */
 	templatePath: string;
 	panelStyle: PanelStyle;
+	/** Shows a month calendar in the Now panel. */
+	showCalendar: boolean;
 	/** Adds the season property to new daily, weekly, monthly and season notes. */
 	stampNewNotes: boolean;
 	/** Manual daily, weekly and monthly note settings. Empty values are detected. */
@@ -32,6 +34,7 @@ export const DEFAULT_SETTINGS: SeasonalNotesSettings = {
 	folder: '',
 	templatePath: '',
 	panelStyle: 'colorful',
+	showCalendar: false,
 	stampNewNotes: true,
 	overrides: {
 		daily: { format: '', folder: '' },

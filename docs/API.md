@@ -20,7 +20,7 @@ const add = (api) => {
 		id: 'my-moon-plugin:phase',
 		title: 'Moon',
 		icon: 'moon', // optional
-		order: 100, // optional: the built-in sections are 10 and 20
+		order: 100, // optional: the built-in sections are 10, 20 and 30
 		render: (container, { date, season, component }) => {
 			container.setText(`Moon phase for ${date.format('MMM D')}`);
 		},

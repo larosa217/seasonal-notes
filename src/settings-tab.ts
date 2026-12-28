@@ -373,6 +373,17 @@ export class SeasonalNotesSettingTab extends PluginSettingTab {
 					);
 				},
 			},
+			{
+				name: 'Show calendar',
+				desc: 'Adds a month calendar below the season. Select a day or a week number to open its note.',
+				render: (setting) => {
+					setting.addToggle((toggle) =>
+						toggle
+							.setValue(this.plugin.settings.showCalendar)
+							.onChange((value) => this.save({ showCalendar: value })),
+					);
+				},
+			},
 		];
 	}
 

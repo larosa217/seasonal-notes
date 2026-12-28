@@ -18,11 +18,23 @@ export function fillDatePlaceholders(template: string, title: string, date: Mome
 			if (name.toLowerCase() === 'time' && !format) return moment().format('HH:mm');
 			if (!offset && !format) return title;
 			const key = (unit ?? 'd').toLowerCase() as keyof typeof units;
+			const now = moment();
 			return date
 				.clone()
+				.set({ hour: now.hour(), minute: now.minute(), second: now.second() })
 				.add(Number(offset ?? 0), units[key])
 				.format(format?.trim() ?? DATE_FORMAT);
 		},
+	);
+}
+
+/** The placeholders Periodic Notes only supports in daily notes: `{{yesterday}}` and `{{tomorrow}}`. */
+export function fillNeighborPlaceholders(template: string, date: Moment, format: string): string {
+	return template.replace(/\{\{\s*(yesterday|tomorrow)\s*\}\}/gi, (_match, name: string) =>
+		date
+			.clone()
+			.add(name.toLowerCase() === 'yesterday' ? -1 : 1, 'days')
+			.format(format),
 	);
 }
 

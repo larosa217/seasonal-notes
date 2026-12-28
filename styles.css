@@ -230,3 +230,195 @@
 .is-mobile .seasonal-notes-progress-month {
 	min-height: 44px;
 }
+
+/*
+ * The calendar in the Now panel is adapted from Calendar and obsidian-calendar-ui
+ * by Liam Cain (https://github.com/liamcain/obsidian-calendar-plugin).
+ *
+ * MIT License
+ *
+ * Copyright (c) 2021 Liam Cain
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+
+.seasonal-notes-calendar {
+	padding-inline: var(--size-4-2);
+}
+
+.seasonal-notes-calendar-nav {
+	display: flex;
+	align-items: center;
+	margin: 0.6em 0 1em;
+	padding-inline: var(--size-4-2);
+}
+
+.seasonal-notes-calendar-month {
+	margin-inline-end: auto;
+	color: var(--text-normal);
+	font-size: 1.5em;
+	font-weight: 500;
+	line-height: var(--line-height-tight);
+	text-transform: capitalize;
+}
+
+.seasonal-notes-calendar-year {
+	color: var(--interactive-accent);
+	font-weight: var(--h3-weight);
+}
+
+.seasonal-notes-calendar-arrow {
+	--icon-size: 22px;
+	--icon-stroke: 3px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 24px;
+	color: var(--text-muted);
+	cursor: pointer;
+}
+
+.seasonal-notes-calendar-reset {
+	margin-inline: var(--size-4-1);
+	padding-inline: var(--size-4-1);
+	border-radius: var(--radius-s);
+	color: var(--text-muted);
+	font-size: 0.7em;
+	font-weight: 600;
+	letter-spacing: 1px;
+	text-transform: uppercase;
+	cursor: pointer;
+}
+
+.seasonal-notes-calendar table {
+	width: 100%;
+	border-collapse: collapse;
+}
+
+.seasonal-notes-calendar th {
+	padding: 4px;
+	color: var(--text-muted);
+	font-size: 0.6em;
+	letter-spacing: 1px;
+	text-align: center;
+	text-transform: uppercase;
+}
+
+.seasonal-notes-calendar td:first-child {
+	border-inline-end: 1px solid var(--background-modifier-border);
+}
+
+.seasonal-notes-calendar-cell {
+	height: 100%;
+	padding: 4px;
+	border-radius: 4px;
+	color: var(--text-normal);
+	font-size: 0.8em;
+	text-align: center;
+	cursor: pointer;
+	transition: background-color 0.1s ease-in, color 0.1s ease-in;
+}
+
+.seasonal-notes-calendar-cell.mod-weekly {
+	color: var(--text-muted);
+	font-size: 0.65em;
+}
+
+.seasonal-notes-calendar-cell.is-other-month {
+	opacity: 0.25;
+}
+
+.seasonal-notes-calendar-cell.is-today {
+	color: var(--interactive-accent);
+}
+
+.seasonal-notes-calendar-cell:active,
+.seasonal-notes-calendar-cell.is-active {
+	background-color: var(--interactive-accent);
+	color: var(--text-on-accent);
+}
+
+/* On a touch screen, the hover color would stay after a tap. */
+@media (hover: hover) {
+	.seasonal-notes-calendar-cell:hover {
+		background-color: var(--interactive-hover);
+	}
+
+	.seasonal-notes-calendar-cell.is-active:hover {
+		background-color: var(--interactive-accent-hover);
+	}
+}
+
+.seasonal-notes-calendar [role='button']:focus-visible {
+	outline: 2px solid var(--background-modifier-border-focus);
+}
+
+.seasonal-notes-calendar-dots {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	min-height: 6px;
+	line-height: 6px;
+}
+
+.seasonal-notes-calendar-dots svg {
+	width: 6px;
+	height: 6px;
+	margin-inline: 1px;
+}
+
+.seasonal-notes-calendar-dots .is-filled {
+	fill: var(--text-muted);
+}
+
+.seasonal-notes-calendar-dots .is-hollow {
+	fill: none;
+	stroke: var(--text-muted);
+}
+
+/* Room for fingers. The month's name is the way back to today. */
+.is-mobile .seasonal-notes-calendar,
+.is-mobile .seasonal-notes-calendar-nav {
+	padding-inline: 0;
+}
+
+.is-mobile .seasonal-notes-calendar-month {
+	font-size: 1.3em;
+}
+
+.is-mobile .seasonal-notes-calendar-reset {
+	display: none;
+}
+
+.is-mobile .seasonal-notes-calendar-arrow,
+.is-mobile .seasonal-notes-calendar-month {
+	display: flex;
+	align-items: center;
+	gap: 0.3em;
+	min-width: 44px;
+	min-height: 44px;
+}
+
+.is-mobile .seasonal-notes-calendar-cell {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	min-height: 44px;
+	padding-inline: 0;
+}

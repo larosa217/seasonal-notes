@@ -3,13 +3,18 @@
  * functions: nothing here touches the vault.
  */
 import type { Moment } from 'moment';
-import type { NoteLocation, PeriodKind } from './periodic';
+import type { DetectedKind, NoteLocation, PeriodKind } from './periodic';
 
 const UNITS = { weekly: 'week', monthly: 'month', yearly: 'year' } as const;
 
+/** Whether a weekly format names ISO weeks, which don't depend on the locale. */
+export function usesIsoWeeks(format: string): boolean {
+	return /[GWE]/.test(format.replace(/\[[^\]]*\]/g, ''));
+}
+
 /** The first day of the period a date is in. ISO weeks always start on Monday. */
 export function startOfPeriod(date: Moment, kind: PeriodKind, format: string): Moment {
-	const isIsoWeek = kind === 'weekly' && /[GWE]/.test(format.replace(/\[[^\]]*\]/g, ''));
+	const isIsoWeek = kind === 'weekly' && usesIsoWeeks(format);
 	return date.clone().startOf(isIsoWeek ? 'isoWeek' : UNITS[kind]);
 }
 
@@ -19,13 +24,13 @@ export function stepPeriod(start: Moment, kind: PeriodKind, step: -1 | 1): Momen
 }
 
 /**
- * Where a period's note can be. A new note belongs in the first place. A weekly
+ * Where the note for a day or a longer period can be. A new note belongs in the first place. A weekly
  * note can have a second one, because its folder can depend on the day it was
  * created, in a week that crosses into a new month or year.
  */
 export function periodPaths(
 	start: Moment,
-	kind: PeriodKind,
+	kind: DetectedKind,
 	{ format, folder }: NoteLocation,
 ): string[] {
 	const paths = Array.from({ length: kind === 'weekly' ? 7 : 1 }, (_, day) => {

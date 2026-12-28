@@ -5,6 +5,7 @@ import {
 	Keymap,
 	Platform,
 	setIcon,
+	type App,
 	type PaneType,
 	type WorkspaceLeaf,
 } from 'obsidian';
@@ -238,6 +239,13 @@ function addMissingIcon(link: HTMLElement): void {
 	if (link.hasClass('is-missing')) addIcon(link, 'plus', 'seasonal-notes-missing-icon');
 }
 
+/** On a phone, the panel covers the note that was just opened. */
+export function closeSidebarsOnPhone({ workspace }: App): void {
+	if (!Platform.isPhone) return;
+	workspace.leftSplit.collapse();
+	workspace.rightSplit.collapse();
+}
+
 interface PanelLink {
 	cls: string;
 	/** Read by screen readers and shown as the tooltip. */
@@ -253,11 +261,7 @@ function addLink(plugin: SeasonalNotesPlugin, parent: HTMLElement, link: PanelLi
 	const open = async (event: MouseEvent) => {
 		event.preventDefault();
 		await link.open(Keymap.isModEvent(event));
-		if (Platform.isPhone) {
-			// On a phone the panel covers the note that was just opened.
-			plugin.app.workspace.leftSplit.collapse();
-			plugin.app.workspace.rightSplit.collapse();
-		}
+		closeSidebarsOnPhone(plugin.app);
 	};
 	el.addEventListener('click', (event) => void open(event));
 	el.addEventListener('auxclick', (event) => {

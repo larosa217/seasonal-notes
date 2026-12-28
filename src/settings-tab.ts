@@ -11,6 +11,14 @@ import {
 	type TextComponent,
 } from 'obsidian';
 import { BackfillModal } from './backfill';
+import {
+	CALENDAR_COLORS,
+	DEFAULT_CALENDAR_OPTIONS,
+	parseWordsPerDot,
+	WEEK_DAYS,
+	type CalendarColors,
+	type CalendarOptions,
+} from './calendar-options';
 import { HemisphereModal } from './hemisphere-modal';
 import type SeasonalNotesPlugin from './main';
 import { moment } from './moment';
@@ -114,6 +122,9 @@ export class SeasonalNotesSettingTab extends PluginSettingTab {
 			{ type: 'group', heading: 'Names', items: this.defineNames() },
 			{ type: 'group', heading: 'Season property', items: this.defineProperty() },
 			{ type: 'group', heading: 'Now panel', items: this.definePanel() },
+			...(this.plugin.settings.showCalendar
+				? [{ type: 'group' as const, heading: 'Calendar', items: this.defineCalendar() }]
+				: []),
 			{
 				type: 'group',
 				heading: 'Daily, weekly and monthly notes',
@@ -363,7 +374,7 @@ export class SeasonalNotesSettingTab extends PluginSettingTab {
 		return [
 			{
 				name: 'Panel style',
-				desc: 'Colorful gives each season its own color and a tinted card. Calm keeps the color but not the card. Match theme uses your accent color all year.',
+				desc: 'Colorful gives each season its own color and a tinted card. Calm keeps the color but not the card. Match theme uses your accent color all year, with or without the card.',
 				render: (setting) => {
 					setting.addDropdown((dropdown) =>
 						dropdown
@@ -380,8 +391,105 @@ export class SeasonalNotesSettingTab extends PluginSettingTab {
 					setting.addToggle((toggle) =>
 						toggle
 							.setValue(this.plugin.settings.showCalendar)
-							.onChange((value) => this.save({ showCalendar: value })),
+							.onChange(async (value) => {
+								await this.save({ showCalendar: value });
+								// The calendar's own settings only show while it is on.
+								this.refresh();
+							}),
 					);
+				},
+			},
+		];
+	}
+
+	private saveCalendar(changes: Partial<CalendarOptions>): Promise<void> {
+		return this.save({ calendar: { ...this.plugin.settings.calendar, ...changes } });
+	}
+
+	private defineCalendar(): SettingRow[] {
+		const options = () => this.plugin.settings.calendar;
+		const localeStart = () =>
+			moment.weekdays()[
+				moment.localeData(options().locale || moment.locale()).firstDayOfWeek()
+			] ?? '';
+		return [
+			{
+				name: 'Calendar colors',
+				desc: 'The color of the year, today and the open note. Season follows the panel’s color, so with the Match theme styles both look the same.',
+				render: (setting) => {
+					setting.addDropdown((dropdown) =>
+						dropdown
+							.addOptions(CALENDAR_COLORS)
+							.setValue(options().colors)
+							.onChange((value) => this.saveCalendar({ colors: value as CalendarColors })),
+					);
+				},
+			},
+			{
+				name: 'Words per dot',
+				desc: 'How many words each filled dot stands for, up to five dots. Enter 0 to hide them.',
+				render: (setting) => {
+					setting.addText((text) => {
+						text.inputEl.type = 'number';
+						text.inputEl.min = '0';
+						text.setPlaceholder(String(DEFAULT_CALENDAR_OPTIONS.wordsPerDot))
+							.setValue(String(options().wordsPerDot))
+							.onChange((value) => this.saveCalendar({ wordsPerDot: parseWordsPerDot(value) }));
+					});
+				},
+			},
+			{
+				name: 'Start week on',
+				desc: 'Changes only how the calendar is laid out. Weekly notes keep their names and dates.',
+				render: (setting) => {
+					setting.addDropdown((dropdown) => {
+						dropdown.addOption('locale', `Locale default (${localeStart()})`);
+						WEEK_DAYS.forEach((day, index) => {
+							dropdown.addOption(day, moment.weekdays()[index] ?? day);
+						});
+						dropdown
+							.setValue(options().weekStart)
+							.onChange((value) =>
+								this.saveCalendar({ weekStart: value as CalendarOptions['weekStart'] }),
+							);
+					});
+				},
+			},
+			{
+				name: 'Confirm before creating a note',
+				desc: 'Asks first when you select a day or week without a note.',
+				render: (setting) => {
+					setting.addToggle((toggle) =>
+						toggle
+							.setValue(options().confirmCreate)
+							.onChange((value) => this.saveCalendar({ confirmCreate: value })),
+					);
+				},
+			},
+			{
+				name: 'Show week numbers',
+				desc: 'Adds a column of week numbers that open your weekly notes.',
+				render: (setting) => {
+					setting.addToggle((toggle) =>
+						toggle
+							.setValue(options().showWeekNumbers)
+							.onChange((value) => this.saveCalendar({ showWeekNumbers: value })),
+					);
+				},
+			},
+			{
+				name: 'Calendar language',
+				desc: 'The locale for month and day names, and for the default start of the week.',
+				render: (setting) => {
+					setting.addDropdown((dropdown) => {
+						dropdown.addOption('', `Same as Obsidian (${moment.locale()})`);
+						for (const locale of moment.locales()) dropdown.addOption(locale, locale);
+						dropdown.setValue(options().locale).onChange(async (value) => {
+							await this.saveCalendar({ locale: value });
+							// Shows the new default start of the week.
+							this.refresh();
+						});
+					});
 				},
 			},
 		];

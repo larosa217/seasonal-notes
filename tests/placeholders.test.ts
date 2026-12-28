@@ -52,5 +52,6 @@ it('repairs incomplete or broken settings', () => {
 	expect(settings.nameFormat).toBe('{year} {season}');
 	expect(settings.folder).toBe('Seasons');
 	expect(mergeSettings({ panelStyle: 'calm' }).panelStyle).toBe('calm');
+	expect(mergeSettings({ panelStyle: 'theme-card' }).panelStyle).toBe('theme-card');
 	expect(mergeSettings({ panelStyle: 'neon' as 'calm' }).panelStyle).toBe('colorful');
 });

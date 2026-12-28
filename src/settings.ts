@@ -1,3 +1,8 @@
+import {
+	DEFAULT_CALENDAR_OPTIONS,
+	mergeCalendarOptions,
+	type CalendarOptions,
+} from './calendar-options';
 import type { LocationOverrides } from './periodic';
 import {
 	DEFAULT_SEASON_CONFIG,
@@ -11,6 +16,7 @@ export const PANEL_STYLES = {
 	colorful: 'Colorful',
 	calm: 'Calm',
 	theme: 'Match theme',
+	'theme-card': 'Match theme with card',
 } as const;
 
 export type PanelStyle = keyof typeof PANEL_STYLES;
@@ -23,6 +29,7 @@ export interface SeasonalNotesSettings extends SeasonConfig {
 	panelStyle: PanelStyle;
 	/** Shows a month calendar in the Now panel. */
 	showCalendar: boolean;
+	calendar: CalendarOptions;
 	/** Adds the season property to new daily, weekly, monthly and season notes. */
 	stampNewNotes: boolean;
 	/** Manual daily, weekly and monthly note settings. Empty values are detected. */
@@ -35,6 +42,7 @@ export const DEFAULT_SETTINGS: SeasonalNotesSettings = {
 	templatePath: '',
 	panelStyle: 'colorful',
 	showCalendar: false,
+	calendar: DEFAULT_CALENDAR_OPTIONS,
 	stampNewNotes: true,
 	overrides: {
 		daily: { format: '', folder: '' },
@@ -52,6 +60,7 @@ export function mergeSettings(
 		...DEFAULT_SETTINGS,
 		...saved,
 		labels: { ...DEFAULT_SETTINGS.labels, ...saved?.labels },
+		calendar: mergeCalendarOptions(saved?.calendar),
 		hemisphereChanges: [...(saved?.hemisphereChanges ?? [])],
 		overrides: {
 			daily: { ...overrides.daily, ...saved?.overrides?.daily },

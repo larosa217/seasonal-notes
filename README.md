@@ -22,23 +22,34 @@ If you use Periodic Notes or the core Daily notes plugin, your formats and folde
 
 The panel shows today, the current season and its months, and the seasons before and after it. Select any of them to open its note, or to create it if it doesn't exist yet. The panel always follows today's date.
 
-You can choose between three styles:
+You can choose between four styles:
 
 | Colorful | Calm | Match theme |
 | --- | --- | --- |
 | ![Now panel with a tinted card in the season's color](docs/images/now-panel-colorful.png) | ![Now panel in the season's color, without the card](docs/images/now-panel-calm.png) | ![Now panel in the theme's accent color](docs/images/now-panel-theme.png) |
 | A tinted card in the season's color | The season's color, without the card | Your accent color all year |
 
+The fourth, **Match theme with card**, is the Colorful card in your accent color.
+
 ### Calendar
 
 Turn on **Show calendar** in the settings to add a month calendar below the season.
 
-- Select a day or a week number to open its note. If the note doesn't exist, you're asked before it's created from your template.
-- Filled dots show how long a note is: one for every 250 words, up to five. A hollow dot means it has open tasks.
+- Select a day or a week number to open its note. If the note doesn't exist, it's created from your template, after asking.
+- Filled dots show how long a note is: one for every 250 words by default, up to five. A hollow dot means it has open tasks.
 - Select the month's name to go back to today.
 - Hold Cmd (Ctrl on Windows and Linux) and point at a day to preview its note, or select it to open the note in a split. Right-click for the file menu.
 
-Weeks start on the day your language's locale uses.
+While the calendar is on, the settings also have a **Calendar** section:
+
+| Setting | What it does |
+| --- | --- |
+| **Calendar colors** | Uses your theme's accent color, or the season's color |
+| **Words per dot** | Sets how many words a filled dot stands for. 0 hides these dots |
+| **Start week on** | Sets the first day of each row. Weekly notes keep their names and dates |
+| **Confirm before creating a note** | Asks before a missing note is created |
+| **Show week numbers** | Shows or hides the column that opens weekly notes |
+| **Calendar language** | Sets the language of the month and day names, and the default first day of the week |
 
 ## Settings
 

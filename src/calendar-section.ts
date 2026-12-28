@@ -15,7 +15,8 @@ import {
 	type HoverPopover,
 } from 'obsidian';
 import type { Moment } from 'moment';
-import { getCalendarWeeks, getNoteDots, type NoteDots } from './calendar';
+import { getCalendarWeeks, getNoteStats, getWordDots, type NoteStats } from './calendar';
+import { WEEK_DAYS, type CalendarOptions } from './calendar-options';
 import type SeasonalNotesPlugin from './main';
 import { moment } from './moment';
 import { closeSidebarsOnPhone } from './now-view';
@@ -41,7 +42,7 @@ export class CalendarSection {
 	/** The month being viewed, kept while the panel redraws. Null follows today. */
 	month: Moment | null = null;
 	/** What was last read from each note, so only changed notes are read again. */
-	readonly dots = new WeakMap<TFile, NoteDots & { mtime: number }>();
+	readonly stats = new WeakMap<TFile, NoteStats & { mtime: number }>();
 	private remove: (() => void) | null = null;
 
 	constructor(private readonly plugin: SeasonalNotesPlugin) {
@@ -72,6 +73,8 @@ export class CalendarSection {
 class CalendarGrid extends Component implements HoverParent {
 	hoverPopover: HoverPopover | null = null;
 	private readonly app: App;
+	private readonly options: CalendarOptions;
+	private readonly locale: string;
 	private readonly titleEl: HTMLElement;
 	private readonly tableEl: HTMLTableElement;
 	private cells: Cell[] = [];
@@ -85,7 +88,12 @@ class CalendarGrid extends Component implements HoverParent {
 	) {
 		super();
 		this.app = plugin.app;
+		this.options = plugin.settings.calendar;
+		// Only for the calendar's own text. Changing moment's locale would rename
+		// weekly notes and change the dates in other plugins.
+		this.locale = this.options.locale || moment.locale();
 		const root = container.createDiv({ cls: 'seasonal-notes-calendar' });
+		root.dataset.colors = this.options.colors;
 		const nav = root.createDiv({ cls: 'seasonal-notes-calendar-nav' });
 		this.titleEl = nav.createDiv({ cls: 'seasonal-notes-calendar-month' });
 		makeButton(this.titleEl, () => this.show(this.today));
@@ -93,7 +101,7 @@ class CalendarGrid extends Component implements HoverParent {
 		const reset = nav.createDiv({
 			cls: 'seasonal-notes-calendar-reset',
 			// "Today" in the user's language, from "Today at 2:30 PM".
-			text: moment().calendar().split(/\d|\s/)[0] ?? '',
+			text: moment().locale(this.locale).calendar().split(/\d|\s/)[0] ?? '',
 		});
 		makeButton(reset, () => this.show(this.today));
 		this.addArrow(nav, 'chevron-right', 'Next month', 1);
@@ -148,21 +156,32 @@ class CalendarGrid extends Component implements HoverParent {
 	private show(month: Moment): void {
 		this.state.month = month.isSame(this.today, 'month') ? null : month.clone().startOf('month');
 		this.titleEl.empty();
-		this.titleEl.createSpan({ text: month.format('MMM') });
+		this.titleEl.createSpan({ text: this.format(month, 'MMM') });
 		this.titleEl.appendText(' ');
-		this.titleEl.createSpan({ text: month.format('YYYY'), cls: 'seasonal-notes-calendar-year' });
+		this.titleEl.createSpan({
+			text: this.format(month, 'YYYY'),
+			cls: 'seasonal-notes-calendar-year',
+		});
 
 		this.cells = [];
 		this.tableEl.empty();
+		const { showWeekNumbers, weekStart } = this.options;
+		const locale = moment.localeData(this.locale);
+		const firstDay =
+			weekStart === 'locale' ? locale.firstDayOfWeek() : WEEK_DAYS.indexOf(weekStart);
+		const names = locale.weekdaysShort();
 		const head = this.tableEl.createTHead().insertRow();
-		for (const name of ['W', ...moment.weekdaysShort(true)]) head.createEl('th', { text: name });
+		if (showWeekNumbers) head.createEl('th', { text: 'W' });
+		for (const name of [...names.slice(firstDay), ...names.slice(0, firstDay)]) {
+			head.createEl('th', { text: name });
+		}
 
 		const body = this.tableEl.createTBody();
-		for (const week of getCalendarWeeks(month, this.locate('weekly').format)) {
+		for (const week of getCalendarWeeks(month, this.locate('weekly').format, firstDay)) {
 			const row = body.insertRow();
-			this.addCell(row, 'weekly', week.start, String(week.number));
+			if (showWeekNumbers) this.addCell(row, 'weekly', week.start, String(week.number));
 			for (const day of week.days) {
-				const el = this.addCell(row, 'daily', day, day.format('D'));
+				const el = this.addCell(row, 'daily', day, this.format(day, 'D'));
 				el.toggleClass('is-other-month', !day.isSame(month, 'month'));
 				if (day.isSame(this.today, 'day')) {
 					el.addClass('is-today');
@@ -171,6 +190,11 @@ class CalendarGrid extends Component implements HoverParent {
 			}
 		}
 		this.update();
+	}
+
+	/** Formats a date in the calendar's language. */
+	private format(date: Moment, format: string): string {
+		return date.clone().locale(this.locale).format(format);
 	}
 
 	private addCell(row: HTMLElement, kind: CellKind, start: Moment, text: string): HTMLElement {
@@ -225,20 +249,21 @@ class CalendarGrid extends Component implements HoverParent {
 			return;
 		}
 		const { mtime } = file.stat;
-		let dots = this.state.dots.get(file);
-		if (dots?.mtime !== mtime) {
+		let stats = this.state.stats.get(file);
+		if (stats?.mtime !== mtime) {
 			try {
-				dots = { ...getNoteDots(await this.app.vault.cachedRead(file)), mtime };
+				stats = { ...getNoteStats(await this.app.vault.cachedRead(file)), mtime };
 			} catch {
 				// Deleted while it was being read. The delete event updates the cell.
 				return;
 			}
-			this.state.dots.set(file, dots);
+			this.state.stats.set(file, stats);
 			if (cell.file !== file) return;
 		}
 		dotsEl.empty();
-		for (let i = 0; i < dots.words; i++) addDot(dotsEl, 'is-filled');
-		if (dots.tasks) addDot(dotsEl, 'is-hollow');
+		const dots = getWordDots(stats.words, this.options.wordsPerDot);
+		for (let i = 0; i < dots; i++) addDot(dotsEl, 'is-filled');
+		if (stats.hasOpenTasks) addDot(dotsEl, 'is-hollow');
 	}
 
 	private async open(cell: Cell, inSplit: boolean): Promise<void> {
@@ -250,7 +275,8 @@ class CalendarGrid extends Component implements HoverParent {
 		};
 		const location = this.locate(kind);
 		// Looks again, because the note may have just been created or deleted.
-		if (findNote(this.app, location, kind, start).file) await open();
+		const exists = findNote(this.app, location, kind, start).file !== null;
+		if (exists || !this.options.confirmCreate) await open();
 		else new CreateNoteModal(this.app, kind, start.format(location.format), open).open();
 	}
 

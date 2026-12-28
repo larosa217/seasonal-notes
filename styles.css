@@ -44,9 +44,14 @@
 }
 
 /* Comes after the season colors, to replace them. */
-.seasonal-notes-now[data-panel-style='theme'] {
+.seasonal-notes-now[data-panel-style^='theme'] {
 	--seasonal-notes-color: var(--text-accent);
 	--seasonal-notes-track: var(--background-modifier-border);
+}
+
+.seasonal-notes-now[data-panel-style='theme-card'] {
+	--seasonal-notes-tint: hsla(var(--accent-h), var(--accent-s), var(--accent-l), 0.12);
+	--seasonal-notes-track: hsla(var(--accent-h), var(--accent-s), var(--accent-l), 0.25);
 }
 
 .seasonal-notes-now-section + .seasonal-notes-now-section {
@@ -194,9 +199,10 @@
 	padding: var(--size-4-2);
 }
 
-/* Only the colorful style has a card. */
+/* Calm and Match theme have no card. */
 
-.seasonal-notes-now:not([data-panel-style='colorful']) .seasonal-notes-card {
+.seasonal-notes-now[data-panel-style='calm'] .seasonal-notes-card,
+.seasonal-notes-now[data-panel-style='theme'] .seasonal-notes-card {
 	padding-block: 0;
 	background: none;
 }
@@ -259,7 +265,18 @@
  */
 
 .seasonal-notes-calendar {
+	--seasonal-notes-calendar-color: var(--interactive-accent);
+	--seasonal-notes-calendar-hover: var(--interactive-accent-hover);
+	--seasonal-notes-calendar-on-color: var(--text-on-accent);
 	padding-inline: var(--size-4-2);
+}
+
+/* The Match theme styles have no season color, so they keep the theme's colors. */
+.seasonal-notes-now:not([data-panel-style^='theme']) .seasonal-notes-calendar[data-colors='season'] {
+	--seasonal-notes-calendar-color: var(--seasonal-notes-color);
+	--seasonal-notes-calendar-hover: var(--seasonal-notes-color);
+	/* Season colors are bright in light and dark mode, so dark text is readable. */
+	--seasonal-notes-calendar-on-color: black;
 }
 
 .seasonal-notes-calendar-nav {
@@ -279,7 +296,7 @@
 }
 
 .seasonal-notes-calendar-year {
-	color: var(--interactive-accent);
+	color: var(--seasonal-notes-calendar-color);
 	font-weight: var(--h3-weight);
 }
 
@@ -320,7 +337,7 @@
 	text-transform: uppercase;
 }
 
-.seasonal-notes-calendar td:first-child {
+.seasonal-notes-calendar td:has(.mod-weekly) {
 	border-inline-end: 1px solid var(--background-modifier-border);
 }
 
@@ -345,13 +362,13 @@
 }
 
 .seasonal-notes-calendar-cell.is-today {
-	color: var(--interactive-accent);
+	color: var(--seasonal-notes-calendar-color);
 }
 
 .seasonal-notes-calendar-cell:active,
 .seasonal-notes-calendar-cell.is-active {
-	background-color: var(--interactive-accent);
-	color: var(--text-on-accent);
+	background-color: var(--seasonal-notes-calendar-color);
+	color: var(--seasonal-notes-calendar-on-color);
 }
 
 /* On a touch screen, the hover color would stay after a tap. */
@@ -361,7 +378,7 @@
 	}
 
 	.seasonal-notes-calendar-cell.is-active:hover {
-		background-color: var(--interactive-accent-hover);
+		background-color: var(--seasonal-notes-calendar-hover);
 	}
 }
 

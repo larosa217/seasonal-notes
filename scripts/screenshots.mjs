@@ -40,7 +40,10 @@ function createVault() {
 	const winter = '2026 Winter';
 	const day = moment('2026-12-01');
 	for (; day.isSameOrBefore('2027-01-14', 'day'); day.add(1, 'day')) {
-		note(`Daily/${day.format('YYYY-MM-DD')}`, winter);
+		// Different lengths, and a few open tasks, for the calendar's dots.
+		const words = 'word '.repeat(250 * (1 + ((day.date() * 7) % 4)));
+		const task = day.date() % 3 === 0 ? '\n\n- [ ] Water the plants' : '';
+		note(`Daily/${day.format('YYYY-MM-DD')}`, winter, words + task);
 	}
 	note('Weekly/2026-W49', ['2026 Fall', winter]);
 	for (const week of ['2026-W50', '2026-W51', '2026-W52', '2026-W53', '2027-W01', '2027-W02']) {
@@ -242,26 +245,44 @@ async function takeScreenshots() {
 	await sleep(1500);
 	await capture(page, 'season-note');
 
-	for (const style of ['colorful', 'calm', 'theme']) {
+	for (const style of ['colorful', 'calm', 'theme', 'theme-card']) {
 		await page.run(`
 			const plugin = app.plugins.plugins['${ID}'];
 			plugin.settings.panelStyle = '${style}';
 			await plugin.saveSettings();
 		`);
 		await sleep(500);
-		const panel = await getBox(page, '.seasonal-notes-now');
-		const last = await getBox(page, '.seasonal-notes-nav');
-		await capture(page, `now-panel-${style}`, {
-			...panel,
-			// Leaves out the line between the sidebar and the note.
-			x: panel.x + 1,
-			width: panel.width - 1,
-			height: last.y + last.height + 16 - panel.y,
-		});
+		await capturePanel(page, `now-panel-${style}`, '.seasonal-notes-nav');
 	}
+
+	await page.run(`
+		const plugin = app.plugins.plugins['${ID}'];
+		plugin.settings.panelStyle = 'colorful';
+		plugin.settings.showCalendar = true;
+		await plugin.saveSettings();
+		plugin.nowSections.refresh();
+	`);
+	await waitFor('the calendar', () =>
+		page.run(`return !!document.querySelector('.seasonal-notes-calendar')`),
+	);
+	await sleep(1500);
+	await capturePanel(page, 'now-panel-calendar', '.seasonal-notes-calendar');
 
 	await captureSettings(page, target.id);
 	return page;
+}
+
+/** The Now panel, down to the end of the element that matches `lastSelector`. */
+async function capturePanel(page, name, lastSelector) {
+	const panel = await getBox(page, '.seasonal-notes-now');
+	const last = await getBox(page, lastSelector);
+	await capture(page, name, {
+		...panel,
+		// Leaves out the line between the sidebar and the note.
+		x: panel.x + 1,
+		width: panel.width - 1,
+		height: last.y + last.height + 16 - panel.y,
+	});
 }
 
 /** Settings open in their own window in newer versions, and in a modal before that. */

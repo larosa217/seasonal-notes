@@ -4,7 +4,7 @@ Plan your year by season instead of by quarter. Seasonal Notes creates a plannin
 
 - **A note for every season.** Open the current, previous or next season with a command. A missing note is created from your template.
 - **Previous and next notes.** Go straight to last week's, next month's or next year's note, even if it doesn't exist yet.
-- **The Now panel.** See today's date, the current season and how far through it you are.
+- **The Now panel.** See today's date, the current season and how far through it you are, with an optional calendar.
 - **Everything from one season, together.** Your periodic notes get a `season` property, so a Base can list them in the season note.
 - **Your seasons, your way.** Choose meteorological or astronomical dates, the Northern or Southern Hemisphere, and your own season names.
 
@@ -24,21 +24,22 @@ The panel shows today, the current season and its months, and the seasons before
 
 You can choose between four styles:
 
-| Colorful | Calm | Match theme |
-| --- | --- | --- |
-| ![Now panel with a tinted card in the season's color](docs/images/now-panel-colorful.png) | ![Now panel in the season's color, without the card](docs/images/now-panel-calm.png) | ![Now panel in the theme's accent color](docs/images/now-panel-theme.png) |
-| A tinted card in the season's color | The season's color, without the card | Your accent color all year |
-
-The fourth, **Match theme with card**, is the Colorful card in your accent color.
+| Colorful | Calm | Match theme | Match theme with card |
+| --- | --- | --- | --- |
+| ![Now panel with a tinted card in the season's color](docs/images/now-panel-colorful.png) | ![Now panel in the season's color, without the card](docs/images/now-panel-calm.png) | ![Now panel in the theme's accent color](docs/images/now-panel-theme.png) | ![Now panel with a tinted card in the theme's accent color](docs/images/now-panel-theme-card.png) |
+| A tinted card in the season's color | The season's color, without the card | Your accent color all year | The card, in your accent color |
 
 ### Calendar
 
 Turn on **Show calendar** in the settings to add a month calendar below the season.
 
+<img src="docs/images/now-panel-calendar.png" alt="Now panel with a month calendar below the season" width="300">
+
 - Select a day or a week number to open its note. If the note doesn't exist, it's created from your template, after asking.
 - Filled dots show how long a note is: one for every 250 words by default, up to five. A hollow dot means it has open tasks.
 - Select the month's name to go back to today.
 - Hold Cmd (Ctrl on Windows and Linux) and point at a day to preview its note, or select it to open the note in a split. Right-click for the file menu.
+- On a phone or tablet, touch and hold a day for the file menu.
 
 While the calendar is on, the settings also have a **Calendar** section:
 

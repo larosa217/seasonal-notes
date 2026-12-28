@@ -5,7 +5,8 @@ import { moment } from './moment';
 import { SeasonNotes } from './notes';
 import { NowSections } from './now-sections';
 import { NOW_VIEW_TYPE, NowView, registerBuiltInSections } from './now-view';
-import { locateNotes, monthlyLink } from './periodic';
+import { isSetUp, locateNotes, monthlyLink, PERIOD_KINDS } from './periodic';
+import { openAdjacent } from './periodic-open';
 import { SeasonPicker } from './picker';
 import { getSeasonForDate, type Season, type SeasonConfig } from './season';
 import { DEFAULT_SETTINGS, mergeSettings, type SeasonalNotesSettings } from './settings';
@@ -44,6 +45,8 @@ export default class SeasonalNotesPlugin extends Plugin {
 			name: 'Open season by name',
 			callback: () => new SeasonPicker(this.app, this.notes, this.seasonConfig()).open(),
 		});
+
+		this.addPeriodCommands();
 
 		this.addChild(new SeasonStamper(this));
 		this.addCommand({
@@ -90,6 +93,24 @@ export default class SeasonalNotesPlugin extends Plugin {
 	async saveSettings() {
 		await this.saveData(this.settings);
 		this.refreshNowPanel();
+	}
+
+	/** Previous and next weekly, monthly and yearly notes, for the kinds that are set up. */
+	private addPeriodCommands() {
+		for (const kind of PERIOD_KINDS) {
+			for (const [word, step] of [['previous', -1], ['next', 1]] as const) {
+				this.addCommand({
+					id: `open-${word}-${kind}-note`,
+					name: `Open ${word} ${kind} note`,
+					checkCallback: (checking) => {
+						const { overrides } = this.settings;
+						if (!isSetUp(this.app, kind, overrides)) return false;
+						if (!checking) void openAdjacent(this.app, overrides, kind, step);
+						return true;
+					},
+				});
+			}
+		}
 	}
 
 	private async openNowPanel() {

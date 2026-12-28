@@ -5,7 +5,7 @@ import type { Season } from './season';
 const DATE_FORMAT = 'YYYY-MM-DD';
 
 /**
- * The placeholders Periodic Notes supports, for a monthly note: `{{title}}`,
+ * The placeholders Periodic Notes supports in every note: `{{title}}`,
  * `{{date}}` and `{{time}}`, with an optional offset and format, such as
  * `{{date+1M:MMMM}}`. As in Periodic Notes, offsets ignore case, so `m` is months.
  */
@@ -22,6 +22,22 @@ export function fillDatePlaceholders(template: string, title: string, date: Mome
 				.clone()
 				.add(Number(offset ?? 0), units[key])
 				.format(format?.trim() ?? DATE_FORMAT);
+		},
+	);
+}
+
+const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+
+/**
+ * The placeholders Periodic Notes only supports in weekly notes, for a day of
+ * that week: `{{monday:MMMM D}}`.
+ */
+export function fillWeekdayPlaceholders(template: string, weekStart: Moment): string {
+	return template.replace(
+		new RegExp(`\\{\\{\\s*(${WEEKDAYS.join('|')})\\s*:([^{}]*)\\}\\}`, 'gi'),
+		(_match, name: string, format: string) => {
+			const days = (WEEKDAYS.indexOf(name.toLowerCase()) - weekStart.day() + 7) % 7;
+			return weekStart.clone().add(days, 'days').format(format.trim() || DATE_FORMAT);
 		},
 	);
 }

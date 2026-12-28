@@ -7,8 +7,11 @@ import {
 	locateNotes,
 	resolveLocation,
 	type LocationOverrides,
+	type PeriodKind,
 } from './periodic';
-import { fillDatePlaceholders } from './placeholders';
+import { periodPaths, startOfPeriod, stepPeriod } from './periods';
+import { fillDatePlaceholders, fillWeekdayPlaceholders } from './placeholders';
+import { dateFromPath } from './season-property';
 
 /** Commands that open today's note, creating it from that plugin's template. */
 const OPEN_TODAY_COMMANDS: Record<string, string> = {
@@ -58,36 +61,79 @@ export async function openToday(
 	}
 }
 
+/** A week's, month's or year's note: where it belongs, and the file if it exists. */
+function findPeriod(
+	app: App,
+	overrides: LocationOverrides,
+	kind: PeriodKind,
+	start: Moment,
+): { path: string; file: TFile | null } {
+	const paths = periodPaths(start, kind, locateNotes(app, kind, overrides)).map((path) =>
+		normalizePath(path),
+	);
+	for (const path of paths) {
+		const file = app.vault.getAbstractFileByPath(path);
+		if (file instanceof TFile) return { path, file };
+	}
+	return { path: paths[0] ?? '', file: null };
+}
+
+/** Opens a period's note, creating it from the detected template if needed. */
+async function openPeriod(
+	app: App,
+	overrides: LocationOverrides,
+	kind: PeriodKind,
+	start: Moment,
+	newLeaf: PaneType | boolean,
+): Promise<void> {
+	const { path, file } = findPeriod(app, overrides, kind, start);
+	const title = path.slice(path.lastIndexOf('/') + 1).replace(/\.md$/, '');
+	try {
+		const { template } = detectFromApp(app, kind);
+		const note =
+			file ??
+			(await createNote(app, path, template, (content) => {
+				const filled = fillDatePlaceholders(content, title, start);
+				return kind === 'weekly' ? fillWeekdayPlaceholders(filled, start) : filled;
+			}));
+		await app.workspace.getLeaf(newLeaf).openFile(note);
+	} catch (error) {
+		showOpenError(title, error);
+	}
+}
+
 /** A month's note: where it belongs, and the file if it exists. */
 export function findMonth(
 	app: App,
 	overrides: LocationOverrides,
 	month: Moment,
 ): { path: string; file: TFile | null } {
-	const { format, folder } = locateNotes(app, 'monthly', overrides);
-	const path = normalizePath(`${folder}/${month.format(format)}.md`);
-	const file = app.vault.getAbstractFileByPath(path);
-	return { path, file: file instanceof TFile ? file : null };
+	return findPeriod(app, overrides, 'monthly', month);
 }
 
-/** Opens a month's note, creating it from the detected monthly template if needed. */
-export async function openMonth(
+/** Opens a month's note, creating it if needed. */
+export function openMonth(
 	app: App,
 	overrides: LocationOverrides,
 	month: Moment,
 	newLeaf: PaneType | boolean,
 ): Promise<void> {
-	try {
-		const { path, file } = findMonth(app, overrides, month);
-		const title = path.slice(path.lastIndexOf('/') + 1).replace(/\.md$/, '');
-		const { template } = detectFromApp(app, 'monthly');
-		const note =
-			file ??
-			(await createNote(app, path, template, (content) =>
-				fillDatePlaceholders(content, title, month),
-			));
-		await app.workspace.getLeaf(newLeaf).openFile(note);
-	} catch (error) {
-		showOpenError(month.format('MMMM YYYY'), error);
-	}
+	return openPeriod(app, overrides, 'monthly', month, newLeaf);
+}
+
+/**
+ * Opens the note before (-1) or after (1) the open note of this kind, or before
+ * or after the current period if none is open. Creates it if needed.
+ */
+export function openAdjacent(
+	app: App,
+	overrides: LocationOverrides,
+	kind: PeriodKind,
+	step: -1 | 1,
+): Promise<void> {
+	const location = locateNotes(app, kind, overrides);
+	const active = app.workspace.getActiveFile();
+	const open = active && dateFromPath(active.path, location, kind);
+	const start = open ?? startOfPeriod(moment(), kind, location.format);
+	return openPeriod(app, overrides, kind, stepPeriod(start, kind, step), false);
 }

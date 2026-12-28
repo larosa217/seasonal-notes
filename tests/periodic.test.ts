@@ -45,6 +45,14 @@ describe('detectLocation', () => {
 		expect(detectLocation('weekly', undefined, {})).toMatchObject({ format: 'gggg-[W]ww', source: null });
 	});
 
+	it('reads yearly notes from both layouts', () => {
+		const yearly = { enabled: true, format: '[Yearly]/YYYY', folder: 'Y', template: 'T/Year' };
+		const expected = { format: '[Yearly]/YYYY', folder: 'Y', template: 'T/Year', source: 'Periodic Notes' };
+		expect(detectLocation('yearly', { yearly }, {})).toEqual(expected);
+		expect(detectLocation('yearly', { calendarSets: [{ year: yearly }] }, {})).toEqual(expected);
+		expect(detectLocation('yearly', undefined, {})).toMatchObject({ format: 'YYYY', source: null });
+	});
+
 	it('uses core Daily notes for daily notes only', () => {
 		const off = { daily: { ...periodic.daily, enabled: false } };
 		const core = { folder: 'Days', format: 'DD-MM-YYYY' };

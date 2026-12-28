@@ -4,7 +4,7 @@
  */
 import type { Moment } from 'moment';
 import { moment } from './moment';
-import { NOTE_KINDS, type NoteKind, type NoteLocation } from './periodic';
+import { NOTE_KINDS, type DetectedKind, type NoteKind, type NoteLocation } from './periodic';
 import { createSeasonParser, getSeasonForDate, type SeasonConfig } from './season';
 
 export const SEASON_PROPERTY = 'season';
@@ -20,13 +20,13 @@ export interface NoteSeason {
 }
 
 /**
- * The date of a daily note, or the first day of a weekly or monthly one. Read
+ * The date of a daily note, or the first day of a longer period's note. Read
  * from the whole path, and null if the path isn't exactly where that note belongs.
  */
 export function dateFromPath(
 	path: string,
 	{ format, folder }: NoteLocation,
-	kind: NoteKind = 'daily',
+	kind: DetectedKind = 'daily',
 ): Moment | null {
 	const prefix = folder ? `${folder}/` : '';
 	if (!path.startsWith(prefix) || !path.endsWith('.md')) return null;

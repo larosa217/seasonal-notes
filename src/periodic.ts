@@ -10,6 +10,14 @@ export const NOTE_KINDS = ['daily', 'weekly', 'monthly'] as const;
 
 export type NoteKind = (typeof NOTE_KINDS)[number];
 
+/** Notes with commands for the previous and next one. */
+export const PERIOD_KINDS = ['weekly', 'monthly', 'yearly'] as const;
+
+export type PeriodKind = (typeof PERIOD_KINDS)[number];
+
+/** Yearly notes are only detected. They have no settings here and no season property. */
+export type DetectedKind = NoteKind | PeriodKind;
+
 export interface NoteLocation {
 	/** A moment format. It can include folders, like `YYYY/MM/YYYY-MM-DD`. */
 	format: string;
@@ -27,17 +35,19 @@ export interface DetectedLocation extends NoteLocation {
 /** An empty value means "use what was detected". A folder of `/` is the root. */
 export type LocationOverrides = Record<NoteKind, NoteLocation>;
 
-const DEFAULT_FORMATS: Record<NoteKind, string> = {
+const DEFAULT_FORMATS: Record<DetectedKind, string> = {
 	daily: 'YYYY-MM-DD',
 	weekly: 'gggg-[W]ww',
 	monthly: 'YYYY-MM',
+	yearly: 'YYYY',
 };
 
 /** What the 1.0 betas of Periodic Notes call each kind of note. */
-const CALENDAR_SET_KEYS: Record<NoteKind, string> = {
+const CALENDAR_SET_KEYS: Record<DetectedKind, string> = {
 	daily: 'day',
 	weekly: 'week',
 	monthly: 'month',
+	yearly: 'year',
 };
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -55,7 +65,7 @@ export function cleanFolder(folder: string): string {
 }
 
 /** Periodic Notes' settings for one kind of note, from either of its layouts. */
-function periodicNotesEntry(settings: unknown, kind: NoteKind): Record<string, unknown> {
+function periodicNotesEntry(settings: unknown, kind: DetectedKind): Record<string, unknown> {
 	const all = asRecord(settings);
 	if (!Array.isArray(all.calendarSets)) return asRecord(all[kind]);
 	// The 1.0 betas group settings into calendar sets.
@@ -69,7 +79,7 @@ function periodicNotesEntry(settings: unknown, kind: NoteKind): Record<string, u
  * Pass undefined for a plugin that isn't enabled.
  */
 export function detectLocation(
-	kind: NoteKind,
+	kind: DetectedKind,
 	periodicNotes: unknown,
 	coreDailyNotes: unknown,
 ): DetectedLocation {
@@ -126,7 +136,7 @@ function readStore(settings: unknown): unknown {
 }
 
 /** Reads the current settings of Periodic Notes and the core Daily notes plugin. */
-export function detectFromApp(app: App, kind: NoteKind): DetectedLocation {
+export function detectFromApp(app: App, kind: DetectedKind): DetectedLocation {
 	const { plugins, internalPlugins } = app as unknown as AppInternals;
 	const core = internalPlugins?.getPluginById?.('daily-notes');
 	return detectLocation(
@@ -137,6 +147,19 @@ export function detectFromApp(app: App, kind: NoteKind): DetectedLocation {
 }
 
 /** Where one kind of note lives, after applying the overrides. */
-export function locateNotes(app: App, kind: NoteKind, overrides: LocationOverrides): NoteLocation {
-	return resolveLocation(detectFromApp(app, kind), overrides[kind]);
+export function locateNotes(
+	app: App,
+	kind: DetectedKind,
+	overrides: LocationOverrides,
+): NoteLocation {
+	const detected = detectFromApp(app, kind);
+	return kind === 'yearly' ? detected : resolveLocation(detected, overrides[kind]);
+}
+
+/** Whether a kind of note is set up, so that its location isn't just a guess. */
+export function isSetUp(app: App, kind: PeriodKind, overrides: LocationOverrides): boolean {
+	if (detectFromApp(app, kind).source !== null) return true;
+	if (kind === 'yearly') return false;
+	const { format, folder } = overrides[kind];
+	return format.trim() !== '' || folder.trim() !== '';
 }

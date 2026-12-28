@@ -3,6 +3,7 @@
 Plan your year by season instead of by quarter. Seasonal Notes creates a planning note for each season, shows where you are in the current one, and marks which season your daily, weekly and monthly notes belong to. It works on desktop and mobile.
 
 - **A note for every season.** Open the current, previous or next season with a command. A missing note is created from your template.
+- **Previous and next notes.** Go straight to last week's, next month's or next year's note, even if it doesn't exist yet.
 - **The Now panel.** See today's date, the current season and how far through it you are.
 - **Everything from one season, together.** Your periodic notes get a `season` property, so a Base can list them in the season note.
 - **Your seasons, your way.** Choose meteorological or astronomical dates, the Northern or Southern Hemisphere, and your own season names.
@@ -39,10 +40,19 @@ You can choose between three styles:
 | **Open current season** | Opens this season's note |
 | **Open previous season**, **Open next season** | Moves from the open season note, or from today if none is open |
 | **Open season by name** | Lets you pick a season, or type one such as `2027 Spring` |
+| **Open previous weekly note**, **Open next weekly note** | Moves from the open weekly note, or from this week if none is open |
+| **Open previous monthly note**, **Open next monthly note** | The same, by month |
+| **Open previous yearly note**, **Open next yearly note** | The same, by year |
 | **Open Now panel** | Shows the panel in the sidebar |
 | **Add season to existing notes** | Adds the [season property](#season-property) to older notes, after a preview |
 
 Existing season notes are found by title anywhere in the vault, and are never overwritten.
+
+### Weekly, monthly and yearly notes
+
+These commands use the format, folder and template from Periodic Notes, and create the note if it doesn't exist. Periodic Notes has commands with the same names, but they only appear while that kind of note is open, and only move between notes that already exist.
+
+A command appears once that kind of note is turned on in Periodic Notes. Weekly and monthly commands also appear if you fill in their format or folder in this plugin's settings.
 
 ## Season names
 
